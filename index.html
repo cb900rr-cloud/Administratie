@@ -58,7 +58,9 @@ a.tile{border-color:var(--accent)}
 a.tile:hover{background:var(--bg)}
 a.tile:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .tile.soon{opacity:.6;border-style:dashed}
-.back{display:inline-block;margin-bottom:12px;color:var(--accent);text-decoration:none;font-weight:500}
+.back{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;margin-bottom:12px;border-radius:50%;background:var(--surface);border:1px solid var(--line);color:var(--accent);text-decoration:none}
+.back svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.back:hover{border-color:var(--accent)}
 .back:hover{text-decoration:underline}
 .paper{background:#fff;color:#17212e;border:1px solid var(--line);border-radius:6px;padding:40px 44px;min-height:900px;display:flex;flex-direction:column;font-size:.92rem;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .paper p{margin:0 0 14px}
@@ -164,16 +166,20 @@ td.desc{max-width:320px;overflow:hidden;text-overflow:ellipsis}
 .agv input[type=checkbox]{width:auto}
 .agv b{display:block;text-align:right;font-variant-numeric:tabular-nums}
 @media (max-width:560px){.agrow{grid-template-columns:1fr 120px}.agc{grid-column:1/-1}}
-#sync{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
-.syncin{max-width:920px;margin:0 auto;padding:8px 16px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
-.syncin button{padding:8px 12px;font-size:.9rem}
-#syncMsg{font-size:.82rem;color:var(--muted);flex:1 1 200px}
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--surface);z-index:30}
+#sync{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:12px;z-index:30;background:none;border:0}
+.syncin{display:flex;flex-direction:row-reverse;align-items:center;gap:10px}
+.syncicon{width:42px;height:42px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--surface);border:1px solid var(--line);color:var(--accent);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.syncicon svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.syncicon:hover{border-color:var(--accent)}
+.syncicon.spin svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#syncMsg{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);transform:translateX(-50%);max-width:min(560px,calc(100vw - 32px));padding:10px 14px;border-radius:10px;background:var(--ink);color:var(--bg);font-size:.88rem;line-height:1.35;box-shadow:0 4px 16px rgba(0,0,0,.25);z-index:40;opacity:0;pointer-events:none;transition:opacity .25s}
+#syncMsg.show{opacity:1}
 @media print{#sync,body::before{display:none!important}}
 </style>
 </head>
 <body>
-<header id="sync"><div class="syncin"><button id="odBtn" hidden>Synchroniseren met OneDrive</button><button id="syncBtn">Gegevens inladen en opslaan</button><button class="ghost" id="syncSave">Alleen opslaan</button><button class="ghost" id="syncUndo" hidden>Ongedaan maken</button><span id="syncMsg" role="status"></span><input id="syncFile" type="file" accept=".json,application/json" hidden></div></header>
+<header id="sync"><div class="syncin"><button id="syncIcon" class="syncicon" aria-label="Synchroniseren" title="Synchroniseren met OneDrive"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-14.3 4.9M4 12a8 8 0 0 1 14.3-4.9"/><path d="M18.5 3v4.5H14M5.5 21v-4.5H10"/></svg></button><button id="odBtn" hidden>Synchroniseren met OneDrive</button><button id="syncBtn" hidden>Gegevens inladen en opslaan</button><button class="ghost" id="syncSave" hidden>Alleen opslaan</button><button class="ghost" id="syncUndo" hidden>Ongedaan maken</button><span id="syncMsg" role="status"></span><input id="syncFile" type="file" accept=".json,application/json" hidden></div></header>
 <main id="home">
 <h1>Administratie</h1>
 <p class="sub" id="hoDate"></p>
@@ -207,7 +213,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 </main>
 
 <main id="uurkpi" hidden>
-<a class="back" href="#home">‹ Terug naar home</a>
+<a class="back" href="#home" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10M10 20v-6h4v6"/></svg></a>
 <h1>Gewerkte vs. werkbare uren <span id="kYrU"></span></h1>
 <div class="kpis">
 <div class="kpi"><h3>Gewerkte vs. werkbare uren</h3>
@@ -218,7 +224,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 </main>
 
 <main id="omzetkpi" hidden>
-<a class="back" href="#home">‹ Terug naar home</a>
+<a class="back" href="#home" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10M10 20v-6h4v6"/></svg></a>
 <h1>Omzet en omzetbelasting <span id="kYrO"></span></h1>
 <section>
 <div class="scroll"><table id="omzetT"></table></div>
@@ -227,7 +233,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 </main>
 
 <main id="belastingkpi" hidden>
-<a class="back" href="#home">‹ Terug naar home</a>
+<a class="back" href="#home" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10M10 20v-6h4v6"/></svg></a>
 <h1>Inkomstenbelasting <span id="kYrT"></span></h1>
 <div class="kpis">
 <div class="kpi"><h3>Inkomstenbelasting: reservering vs. verschuldigd</h3>
@@ -247,7 +253,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 </main>
 
 <main id="beleggingen" hidden>
-<a class="back" href="#home">‹ Terug naar home</a>
+<a class="back" href="#home" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10M10 20v-6h4v6"/></svg></a>
 <h1>Beleggingen</h1>
 <section>
 <div class="bar"><label>Waarde per 1 januari van<select id="bel_y"></select></label></div>
@@ -264,7 +270,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 </main>
 
 <main id="crypto" hidden>
-<a class="back" href="#home">‹ Terug naar home</a>
+<a class="back" href="#home" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10M10 20v-6h4v6"/></svg></a>
 <h1>Crypto</h1>
 <section>
 <div class="bar"><label>Waarde per 1 januari van<select id="cry_y"></select></label></div>
@@ -281,7 +287,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 </main>
 
 <main id="binnenkort" hidden>
-<a class="back" href="#home">‹ Terug naar home</a>
+<a class="back" href="#home" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10M10 20v-6h4v6"/></svg></a>
 <h1>Binnenkort beschikbaar</h1>
 <section class="soonbox">
 <div class="cols">
@@ -292,7 +298,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 </main>
 
 <main id="uren" hidden>
-<a class="back" href="#home">‹ Terug naar home</a>
+<a class="back" href="#home" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10M10 20v-6h4v6"/></svg></a>
 <h1>Urenregistratie</h1>
 <p class="sub">Voer je gewerkte uren in per opdrachtgever. Elke opdrachtgever heeft een eigen uurtarief.</p>
 
@@ -349,7 +355,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 </main>
 
 <main id="facturen" hidden>
-<a class="back" href="#home">‹ Terug naar home</a>
+<a class="back" href="#home" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10M10 20v-6h4v6"/></svg></a>
 <h1>Facturen</h1>
 <section class="ctrl">
 <div class="grid">
@@ -367,7 +373,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 </main>
 
 <main id="bank" hidden>
-<a class="back" href="#home">‹ Terug naar home</a>
+<a class="back" href="#home" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10M10 20v-6h4v6"/></svg></a>
 <h1>Bank</h1>
 <section>
 <h2>Banktransacties importeren</h2>
@@ -404,7 +410,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 </main>
 
 <main id="aangifte" hidden>
-<a class="back" href="#home">‹ Terug naar home</a>
+<a class="back" href="#home" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10M10 20v-6h4v6"/></svg></a>
 <h1>Belastingaangifte</h1>
 <p class="sub">Vet gedrukte bedragen zijn berekend uit je administratie. De invulvelden vul je zelf in. Met Kopieer plak je het bedrag in de aangifte, in hele euro’s.</p>
 <section>
@@ -415,7 +421,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 </main>
 
 <main id="woonhuis" hidden>
-<a class="back" href="#home">‹ Terug naar home</a>
+<a class="back" href="#home" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10M10 20v-6h4v6"/></svg></a>
 <h1>Woonhuis</h1>
 <p class="sub">Je eigen woning. De bedragen komen automatisch in Belastingaangifte onder Eigen woning, en de kosten komen uit je bank.</p>
 <section>
@@ -425,7 +431,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 </main>
 
 <main id="verhuur" hidden>
-<a class="back" href="#home">‹ Terug naar home</a>
+<a class="back" href="#home" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10M10 20v-6h4v6"/></svg></a>
 <h1>Vastgoed: verhuurhuis</h1>
 <p class="sub">Vul je gegevens per jaar in. De box 3-bedragen komen automatisch in Belastingaangifte.</p>
 <section>
@@ -435,7 +441,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 </main>
 
 <main id="backup" hidden>
-<a class="back" href="#home">‹ Terug naar home</a>
+<a class="back" href="#home" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10M10 20v-6h4v6"/></svg></a>
 <h1>Back-up en overzetten</h1>
 <p class="sub">Je gegevens staan alleen in de browser van dit apparaat. Bewaar regelmatig een back-up en zet die in OneDrive.</p>
 <section>
@@ -1219,6 +1225,15 @@ function odInit(){
   document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&odGet('od_rt')&&Date.now()-(+odGet('od_last')||0)>10*60*1000)odSync(true);});
 }
 odInit();
+
+(function(){
+  var m=$('syncMsg'),t=null;
+  new MutationObserver(function(){if(!m.textContent)return;m.classList.add('show');clearTimeout(t);t=setTimeout(function(){m.classList.remove('show');},/…$/.test(m.textContent)?60000:7000);}).observe(m,{childList:true,characterData:true,subtree:true});
+  $('syncIcon').onclick=function(){
+    if(!$('odSec').hidden&&odGet('od_client')){var ic=$('syncIcon');ic.classList.add('spin');odSync(false).then(function(){ic.classList.remove('spin');});}
+    else{location.hash='#backup';m.textContent=$('odSec').hidden?'Kies hier \u201cBack-up opslaan\u201d of een bestand om in te laden. De OneDrive-koppeling werkt in de geïnstalleerde app.':'Vul hier eerst het Toepassings-ID in en kies \u201cOpslaan en verbinden\u201d.';}
+  };
+})();
 
 async function saveFile(name,text,el){
   function say(t){el.textContent=t;}
