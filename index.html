@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Administratie</title>
+<meta name="theme-color" content="#6B6B3A">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Administratie">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#F3EFE0;--surface:#fff;--ink:#17212e;--muted:#5d6b7c;--line:#d8e0e8;--accent:#1d5fb8;--accent-ink:#fff;--danger:#b3261e;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10161e;--surface:#1a232f;--ink:#e8edf3;--muted:#93a1b3;--line:#2c3846;--accent:#6aa5ee;--accent-ink:#0b1420;--danger:#ff8a80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10161e;--surface:#1a232f;--ink:#e8edf3;--muted:#93a1b3;--line:#2c3846;--accent:#6aa5ee;--accent-ink:#0b1420;--danger:#ff8a80;color-scheme:dark}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 "IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:920px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.6rem;font-weight:600;margin:0 0 4px}
+h2{font-size:1.05rem;font-weight:600;margin:0 0 12px}
+p.sub{margin:0 0 20px;color:var(--muted)}
+section{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));align-items:end}
+label{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--muted)}
+input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 10px;min-width:0;width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button{font:inherit;font-weight:500;border:0;border-radius:6px;padding:10px 14px;background:var(--accent);color:var(--accent-ink);cursor:pointer}
+button.ghost{background:transparent;color:var(--muted);border:1px solid var(--line)}
+button.link{background:none;color:var(--danger);padding:4px 6px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-weight:500;color:var(--muted)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tfoot td{font-weight:600;border-bottom:0}
+.empty{color:var(--muted);margin:0}
+.bar{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-bottom:12px}
+.bar label{min-width:170px}
+.tot{display:flex;gap:24px;flex-wrap:wrap;margin-top:12px}
+.tot div{display:flex;flex-direction:column}
+.tot b{font-size:1.3rem;font-variant-numeric:tabular-nums}
+.tot span{font-size:.85rem;color:var(--muted)}
+.gnav{flex-wrap:wrap;display:flex;align-items:center;gap:12px;margin-bottom:12px}.gsum{display:flex;flex-wrap:wrap;align-items:center;gap:6px 24px;margin-left:8px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);line-height:1.25;font-size:.85rem;color:var(--muted)}.gsum table{border-collapse:collapse;width:auto}.gsum td{padding:1px 0;border:0;white-space:nowrap}.gsum td.n{padding-left:16px;text-align:right;font-variant-numeric:tabular-nums}.gsum tr.gt td{font-weight:700;color:var(--ink);border-top:1px solid var(--line);padding-top:3px}.gsum b{display:block;font-size:1.1rem;color:var(--ink);font-variant-numeric:tabular-nums}.gnav strong{min-width:150px;text-align:center;text-transform:capitalize}
+#gridBox input{width:84px;text-align:right;padding:6px 8px}
+#gridBox tr.wk td{background:var(--bg);color:var(--muted)}
+#gridBox tbody tr:hover td{background:var(--bg)}
+.tiles{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.tile{display:flex;flex-direction:column;gap:4px;padding:18px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);text-decoration:none;min-height:96px}
+.tile strong{font-size:1.05rem;font-weight:600}
+.tile span{color:var(--muted);font-size:.9rem}
+a.tile{border-color:var(--accent)}
+a.tile:hover{background:var(--bg)}
+a.tile:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tile.soon{opacity:.6;border-style:dashed}
+.back{display:inline-block;margin-bottom:12px;color:var(--accent);text-decoration:none;font-weight:500}
+.back:hover{text-decoration:underline}
+.paper{background:#fff;color:#17212e;border:1px solid var(--line);border-radius:6px;padding:40px 44px;min-height:900px;display:flex;flex-direction:column;font-size:.92rem;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.paper p{margin:0 0 14px}
+.paper .ph{align-self:flex-end;font-size:1.5rem;font-weight:700;color:#12a312;margin-bottom:28px}
+.paper .idate{text-align:right}
+.paper table{width:100%;border-collapse:collapse}
+.paper th,.paper td{padding:5px 8px;border:0;white-space:normal}
+.paper .il{margin:32px 0 24px}
+.paper .it{width:62%;margin-left:0}
+.paper .it td{border-top:1px solid #999}
+.paper .it tr.itot td{font-weight:700;border-top:2px solid #333}
+.paper .pay{margin-top:18px;font-size:.85rem}
+.paper .pf{margin-top:auto;padding-top:40px;text-align:center;font-size:.75rem;color:#12a312;line-height:1.6}
+@media print{@page{margin:12mm}body{background:#fff}#home,#uren,#facturen .ctrl,#facturen .back,#facturen h1{display:none!important}main#facturen{padding:0;max-width:none}.paper{border:0;padding:0;min-height:265mm}}
+.neg{color:var(--danger)}
+tr.txr{cursor:pointer}tr.txr:hover td{background:var(--bg)}
+#txModal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+#txModal[hidden]{display:none}
+#txModal .box{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:20px;max-width:520px;width:100%;max-height:85vh;overflow:auto}
+#txModal dl{margin:12px 0 16px;display:grid;grid-template-columns:auto 1fr;gap:8px 14px}
+#txModal dt{color:var(--muted);font-size:.85rem}
+#txModal dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
+td.desc{max-width:320px;overflow:hidden;text-overflow:ellipsis}
+#bTx select{width:auto;padding:5px 6px}
+#bTx select:not(.done){background:var(--line)}
+#bTx select.done{background:transparent;border-color:transparent}
+#bTx select.sug{font-style:italic;color:var(--muted);border-style:dashed}
+#bTx button{padding:4px 8px}
+#gridBox button{padding:2px 8px;font-size:.78rem;margin-left:6px}
+#stdTbl input{width:64px;text-align:right;padding:6px}
+.glance{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:16px 0 28px}
+.glance div{background:var(--surface);padding:14px 16px;display:flex;flex-direction:column}
+.glance span,.glance small{font-size:.82rem;color:var(--muted)}
+.glance b{font-size:1.5rem;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.3}
+.grp{font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;margin:0 0 10px}
+.primary{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(104px,128px));justify-content:start;margin-bottom:24px}
+.ptile{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;aspect-ratio:1;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);text-decoration:none}
+.ptile svg,.ptile span,.ptile em{display:none}
+.ptile strong{font-size:.92rem;line-height:1.25;hyphens:auto;overflow-wrap:anywhere}
+.ptile.main{background:#6B6B3A;border-color:#6B6B3A;color:#fff}
+.ptile[href="#facturen"]{background:#8DB6D6;border-color:#8DB6D6;color:#17212e}
+.ptile[href="#facturen"] span{color:inherit;opacity:.85}
+.ptile[href="#facturen"]:hover{border-color:#8DB6D6;filter:brightness(1.05)}
+.ptile[href="#bank"]{background:#C4452F;border-color:#C4452F;color:#fff}
+.ptile[href="#bank"] span{color:inherit;opacity:.9}
+.ptile[href="#bank"]:hover{border-color:#C4452F;filter:brightness(1.07)}
+.ptile[href="#bank"] .dot{background:#fff}
+.ptile[href="#verhuur"]{background:#F3D54A;border-color:#F3D54A;color:#17212e}
+.ptile[href="#verhuur"] span{color:inherit;opacity:.85}
+.ptile[href="#verhuur"]:hover{border-color:#F3D54A;filter:brightness(1.05)}
+.ptile[href="#aangifte"]{background:#9ED0B7;border-color:#9ED0B7;color:#17212e}
+.ptile[href="#aangifte"]:hover{border-color:#9ED0B7;filter:brightness(1.05)}
+.ptile[href="#beleggingen"]{background:#E8722E;border-color:#E8722E;color:#17212e}
+.ptile[href="#beleggingen"]:hover{border-color:#E8722E;filter:brightness(1.05)}
+.ptile[href="#crypto"]{background:#EBB5B0;border-color:#EBB5B0;color:#17212e}
+.ptile[href="#crypto"]:hover{border-color:#EBB5B0;filter:brightness(1.05)}
+.ptile:focus,.ptile:focus-visible,.ptile:active{outline:none}
+.ptile[href="#woonhuis"]{background:#B9A6D6;border-color:#B9A6D6;color:#17212e}
+.ptile[href="#woonhuis"]:hover{border-color:#B9A6D6;filter:brightness(1.05)}
+.ptile.soonT{border-style:dashed;color:var(--muted)}
+.ptile .tv{display:flex;flex-direction:column;margin-top:6px}
+.ptile .tv b{font-size:1.05rem;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.2}
+.ptile .tv small{font-size:.72rem;line-height:1.2}
+.kh{display:flex;align-items:center;gap:8px}
+.kh select{width:auto;padding:4px 8px;font-size:.9rem;font-weight:600;text-transform:none;letter-spacing:0}
+.ptile svg{width:26px;height:26px;margin-bottom:6px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ptile strong{font-size:1.15rem;font-weight:600}
+.ptile span{font-size:.9rem;color:var(--muted)}
+.ptile.main span{color:inherit;opacity:.9}
+.ptile em{margin-top:auto;padding-top:10px;font-style:normal;font-size:.85rem;font-weight:500}
+.ptile:hover{border-color:var(--accent)}
+.ptile.main:hover{filter:brightness(1.07)}
+.ptile:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#d98a00;margin-right:6px}
+.soonbox summary{cursor:pointer;color:var(--muted);font-size:.9rem;padding:8px 0}
+.soonbox .cols{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-top:8px}
+.soonbox ul{list-style:none;margin:0;padding:0;color:var(--muted);font-size:.92rem}
+.soonbox li{padding:4px 0}
+.kpis{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));margin-bottom:28px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
+.kpi h3{font-size:.95rem;font-weight:600;margin:0 0 10px}
+.kpi .big{margin:0 0 10px}
+.kpi .big b{font-size:1.7rem;font-weight:600;font-variant-numeric:tabular-nums}
+.kpi .big span{color:var(--muted)}
+.meter{height:10px;background:var(--line);border-radius:5px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--accent)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pair span{display:block;font-size:.82rem;color:var(--muted)}
+.pair b{font-size:1.35rem;font-weight:600;font-variant-numeric:tabular-nums}
+.kpi .diff{margin:10px 0 4px;font-weight:600}
+.kpi .note{margin:8px 0 0;font-size:.8rem;color:var(--muted)}
+.kpi details summary{cursor:pointer;color:var(--muted);font-size:.85rem;margin-top:10px}
+.chk{flex-direction:row;align-items:center;gap:8px;margin-top:8px}
+.chk input{width:auto}
+:root{--okc:#1b7f3a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--okc:#6fcf97}}
+:root[data-theme="dark"]{--okc:#6fcf97}
+.ok{color:var(--okc)}
+.bad{color:var(--danger)}
+.agrow{display:grid;grid-template-columns:1fr minmax(140px,200px) 84px;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.agl small{display:block;color:var(--muted);font-size:.8rem}
+.agv input[type=number]{text-align:right}
+.agv input[type=checkbox]{width:auto}
+.agv b{display:block;text-align:right;font-variant-numeric:tabular-nums}
+@media (max-width:560px){.agrow{grid-template-columns:1fr 120px}.agc{grid-column:1/-1}}
+#sync{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line)}
+.syncin{max-width:920px;margin:0 auto;padding:8px 16px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.syncin button{padding:8px 12px;font-size:.9rem}
+#syncMsg{font-size:.82rem;color:var(--muted);flex:1 1 200px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--surface);z-index:30}
+@media print{#sync,body::before{display:none!important}}
+</style>
+</head>
+<body>
+<header id="sync"><div class="syncin"><button id="syncBtn">Gegevens inladen en opslaan</button><button class="ghost" id="syncSave">Alleen opslaan</button><button class="ghost" id="syncUndo" hidden>Ongedaan maken</button><span id="syncMsg" role="status"></span><input id="syncFile" type="file" accept=".json,application/json" hidden></div></header>
+<main id="home">
+<h1>Administratie</h1>
+<p class="sub" id="hoDate"></p>
+<h2 class="grp kh"><select id="kpiYear" aria-label="Jaar"></select><span id="kpiTill">tot nu</span></h2>
+<div class="primary">
+<a class="ptile" href="#uurkpi"><strong>Uren</strong><div class="tv"><b id="tvU">–</b><small id="tvUs"></small></div></a>
+<a class="ptile" href="#omzetkpi"><strong>Omzet</strong><div class="tv"><b id="tvO">–</b><small id="tvOs"></small></div></a>
+<a class="ptile" href="#omzetkpi"><strong>Omzet belasting</strong><div class="tv"><b id="tvB">–</b><small id="tvBs"></small></div></a>
+<a class="ptile" href="#belastingkpi"><strong>Inkomsten belasting</strong><div class="tv"><b id="tvT">–</b><small id="tvTs"></small></div></a>
+</div>
+<h2 class="grp">Zakelijk (ZZP)</h2>
+<div class="primary">
+<a class="ptile main" href="#uren"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><strong>Urenregistratie</strong><span>Uren invoeren per dag en per opdrachtgever</span><em id="hoUren"></em></a>
+<a class="ptile" href="#facturen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/></svg><strong>Facturen</strong><span>Factuur maken op basis van je uren</span><em id="hoFact"></em></a>
+<a class="ptile" href="#bank"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></svg><strong>Bank</strong><span>Transacties importeren en indelen</span><em id="hoBank"></em></a>
+<a class="ptile" href="#aangifte"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><strong>Belastingaangifte</strong><span>Alle gegevens voor je aangifte inkomstenbelasting</span><em>Overtypen in de aangifte</em></a>
+</div>
+<h2 class="grp">Privé en vermogen</h2>
+<div class="primary">
+<a class="ptile" href="#verhuur"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10M10 20v-6h4v6"/></svg><strong>Vastgoed</strong><span>Huur, kosten, hypotheek en rendement</span><em>Aangeleverd voor box 3</em></a>
+<a class="ptile" href="#beleggingen"><strong>Beleggingen</strong></a>
+<a class="ptile" href="#woonhuis"><strong>Woonhuis</strong></a>
+<a class="ptile" href="#crypto"><strong>Crypto</strong></a>
+</div>
+<h2 class="grp">Overig</h2>
+<div class="primary">
+<a class="ptile" href="#backup"><strong>Back-up en overzetten</strong></a>
+<a class="ptile soonT" href="#binnenkort"><strong>Binnenkort beschikbaar</strong></a>
+</div>
+<p class="sub" style="margin:0 0 24px"><span id="hoBk"></span></p>
+</main>
+
+<main id="uurkpi" hidden>
+<a class="back" href="#home">‹ Terug naar home</a>
+<h1>Gewerkte vs. werkbare uren <span id="kYrU"></span></h1>
+<div class="kpis">
+<div class="kpi"><h3>Gewerkte vs. werkbare uren</h3>
+<p class="big"><b id="kGew">–</b> <span>van <span id="kWerk">–</span> werkbare uren</span></p>
+<div class="meter" role="img" aria-label="Gewerkte uren als deel van de werkbare uren"><i id="kGewBar"></i></div>
+<p class="note" id="kGewNote"></p></div>
+</div>
+</main>
+
+<main id="omzetkpi" hidden>
+<a class="back" href="#home">‹ Terug naar home</a>
+<h1>Omzet en omzetbelasting <span id="kYrO"></span></h1>
+<section>
+<div class="scroll"><table id="omzetT"></table></div>
+<p class="empty" id="omzetNote" style="margin-top:10px"></p>
+</section>
+</main>
+
+<main id="belastingkpi" hidden>
+<a class="back" href="#home">‹ Terug naar home</a>
+<h1>Inkomstenbelasting <span id="kYrT"></span></h1>
+<div class="kpis">
+<div class="kpi"><h3>Inkomstenbelasting: reservering vs. verschuldigd</h3>
+<div class="pair"><div><span id="kResLbl">Reservering</span><b id="kRes">–</b></div><div><span>Verschuldigd (IB + Zvw, indicatie)</span><b id="kTax">–</b></div></div>
+<p class="diff" id="kDiff"></p>
+<p class="note" id="kBasis"></p>
+<details><summary>Aannames aanpassen</summary>
+<div class="grid" style="margin-top:8px"><label>Reservering (% van omzet excl. btw)<input id="taxRes" type="number" min="0" step="1"></label><label>Zelfstandigenaftrek (€)<input id="taxZA" type="number" min="0" step="10"></label><label>MKB-winstvrijstelling (%)<input id="taxMkb" type="number" min="0" step="0.1"></label></div>
+<label class="chk"><input id="taxCosts" type="checkbox"> Kosten uit de bank meetellen</label>
+<label class="chk"><input id="taxAuto" type="checkbox"> Auto-, lease- en transportkosten meetellen</label>
+<label class="chk"><input id="taxZvw" type="checkbox"> Zvw-bijdrage meenemen</label>
+<div class="grid" style="margin-top:8px"><label>Bijtelling auto van de zaak (€ per jaar)<input id="taxBijt" type="number" min="0" step="10"></label></div>
+<p class="note">Indicatie met de tarieven van 2026, alleen over je eigen winst uit onderneming, alsof het jaar vandaag eindigt. Inclusief Zvw en bijtelling, zonder partner, eigen woning en reeds betaalde voorlopige aanslagen. Geen belastingadvies.</p>
+</details></div>
+<div class="kpi"><h3>Opgelegde aanslagen (uit je Belastingdienst-map)</h3><div class="scroll"><table id="aanslT"></table></div><p class="note">Bedragen zonder belastingrente. 2024 en 2025 zijn voorlopige aanslagen; 2020 t/m 2023 definitief. Winst is de winst uit onderneming volgens de aanslag.</p></div>
+</div>
+</main>
+
+<main id="beleggingen" hidden>
+<a class="back" href="#home">‹ Terug naar home</a>
+<h1>Beleggingen</h1>
+<section>
+<div class="bar"><label>Waarde per 1 januari van<select id="bel_y"></select></label></div>
+<p class="empty" style="margin:12px 0">Vul per belegging de waarde in op 1 januari van het gekozen jaar (de peildatum voor box 3). Het totaal komt automatisch in je belastingaangifte onder Box 3.</p>
+<div class="scroll"><table id="bel_t"></table></div>
+<div class="grid" style="margin-top:14px">
+<label>Naam (fonds, ETF, aandeel)<input id="bel_n" placeholder="Naam (fonds, ETF, aandeel)"></label>
+<label>Platform of rekening<input id="bel_p" placeholder="Optioneel"></label>
+<button id="bel_add">Toevoegen</button>
+</div>
+<div class="tot" id="bel_tot"></div>
+<p class="empty" id="bel_note" style="margin-top:10px"></p>
+</section>
+</main>
+
+<main id="crypto" hidden>
+<a class="back" href="#home">‹ Terug naar home</a>
+<h1>Crypto</h1>
+<section>
+<div class="bar"><label>Waarde per 1 januari van<select id="cry_y"></select></label></div>
+<p class="empty" style="margin:12px 0">Vul per munt of platform de waarde in euro in op 1 januari van het gekozen jaar (de peildatum voor box 3). Crypto telt in box 3 mee als belegging. Het totaal komt automatisch in je belastingaangifte.</p>
+<div class="scroll"><table id="cry_t"></table></div>
+<div class="grid" style="margin-top:14px">
+<label>Naam (munt of wallet)<input id="cry_n" placeholder="Naam (munt of wallet)"></label>
+<label>Platform of rekening<input id="cry_p" placeholder="Optioneel"></label>
+<button id="cry_add">Toevoegen</button>
+</div>
+<div class="tot" id="cry_tot"></div>
+<p class="empty" id="cry_note" style="margin-top:10px"></p>
+</section>
+</main>
+
+<main id="binnenkort" hidden>
+<a class="back" href="#home">‹ Terug naar home</a>
+<h1>Binnenkort beschikbaar</h1>
+<section class="soonbox">
+<div class="cols">
+<div><h2 class="grp">Zakelijk</h2><ul><li>Kosten en btw</li></ul></div>
+<div><h2 class="grp">Privé en vermogen</h2><ul><li>Inkomen partner</li></ul></div>
+</div>
+</section>
+</main>
+
+<main id="uren" hidden>
+<a class="back" href="#home">‹ Terug naar home</a>
+<h1>Urenregistratie</h1>
+<p class="sub">Voer je gewerkte uren in per opdrachtgever. Elke opdrachtgever heeft een eigen uurtarief.</p>
+
+
+
+<section>
+<h2>Uren per dag</h2>
+<div class="gnav"><button class="ghost" id="gPrev" aria-label="Vorige maand">‹</button><strong id="gLabel"></strong><button class="ghost" id="gNext" aria-label="Volgende maand">›</button><div class="gsum" id="gSum" aria-live="polite"></div></div>
+<details id="stdBox" style="margin-bottom:12px"><summary>Standaardweek instellen</summary><div class="scroll" id="stdTbl" style="margin-top:8px"></div><p class="empty">Vul per opdrachtgever de uren per weekdag in die je meestal werkt. Daarna kun je een hele week of maand in één klik laten invullen.</p></details>
+<div class="bar"><button id="gFillMonth">Maand vullen met standaardweek</button><span id="gMsg" class="empty" role="status"></span></div>
+<div class="scroll" id="gridBox"></div>
+<p class="empty" style="margin-top:8px">Typ de uren in het vak van de dag en opdrachtgever. Leeg laten of 0 verwijdert de uren van die dag.</p>
+</section>
+
+<section>
+<details id="clBox"><summary style="cursor:pointer;font-weight:600">Opdrachtgevers en tarieven beheren <span id="clCount" class="empty"></span></summary>
+<div class="grid" style="margin-top:12px">
+<label>Naam<input id="cName" placeholder="Bijvoorbeeld Bedrijf A"></label>
+<label>Uurtarief (€, excl. btw)<input id="cRate" type="number" min="0" step="0.01" placeholder="85"></label>
+<button id="addClient">Opdrachtgever toevoegen</button>
+</div>
+<div class="scroll" style="margin-top:12px"><table id="clientTable"></table></div>
+</details>
+</section>
+
+
+<section>
+<h2>Uren invoeren</h2>
+<div class="grid">
+<label>Datum<input id="hDate" type="date"></label>
+<label>Opdrachtgever<select id="hClient"></select></label>
+<label>Uren<input id="hHours" type="number" min="0" step="0.25" placeholder="7,5"></label>
+<label>Omschrijving<input id="hNote" placeholder="Optioneel"></label>
+<button id="addHours">Uren opslaan</button>
+</div>
+<p id="msg" class="empty" role="status" style="margin-top:8px"></p>
+</section>
+
+<section>
+<h2>Overzicht</h2>
+<div class="bar">
+<label>Maand<select id="fMonth"></select></label>
+<label>Opdrachtgever<select id="fClient"></select></label>
+<button class="ghost" id="exportCsv">Exporteer als CSV</button>
+</div>
+<div class="scroll"><table id="hoursTable"></table></div>
+<div class="tot" id="totals"></div>
+</section>
+
+<section>
+<h2>Totaal per opdrachtgever</h2>
+<div class="scroll"><table id="sumTable"></table></div>
+</section>
+</main>
+
+<main id="facturen" hidden>
+<a class="back" href="#home">‹ Terug naar home</a>
+<h1>Facturen</h1>
+<section class="ctrl">
+<div class="grid">
+<label>Opdrachtgever<select id="invClient"></select></label>
+<label>Maand<select id="invMonth"></select></label>
+<label>Factuurdatum<input id="invDate" type="date"></label>
+<label>Factuurcode<input id="invCode"></label>
+<label>Product type<input id="invProduct"></label>
+<label>Betreft<input id="invSubject"></label>
+</div>
+<div class="bar" style="margin-top:12px"><button id="invPrint">Afdrukken of opslaan als PDF</button></div>
+<details style="margin-top:4px"><summary>Bedrijfsgegevens</summary><div class="grid" id="cmpFields" style="margin-top:12px"></div></details>
+</section>
+<div class="paper" id="invPaper"></div>
+</main>
+
+<main id="bank" hidden>
+<a class="back" href="#home">‹ Terug naar home</a>
+<h1>Bank</h1>
+<section>
+<h2>Banktransacties importeren</h2>
+<p class="empty" style="margin-bottom:12px">Exporteer je transacties uit je internetbankieren als CSV of Excel en kies het bestand hieronder. Alleen de kolommen die je hieronder koppelt worden bewaard; rekeningnummers worden niet opgeslagen.</p>
+<label>Bestand (.csv, .xlsx of .xls)<input id="bFile" type="file" accept=".csv,.txt,.xlsx,.xls"></label>
+<p id="bMsg" class="empty" role="status" style="margin-top:8px"></p>
+<div id="bMap" hidden style="margin-top:12px">
+<div class="grid">
+<label>Datum<select id="mDate"></select></label>
+<label>Bedrag<select id="mAmt"></select></label>
+<label>Af/Bij (optioneel)<select id="mSign"></select></label>
+<label>Naam tegenpartij<select id="mName"></select></label>
+<label>Tegenrekening (IBAN, optioneel)<select id="mAcct"></select></label>
+<label>Eigen rekening (optioneel)<select id="mOwn"></select></label>
+<label>Omschrijving<select id="mDesc"></select></label>
+</div>
+<p id="bPrev" class="empty" style="margin:12px 0 8px"></p>
+<div class="scroll"><table id="bPrevT"></table></div>
+<div class="bar" style="margin-top:12px"><button id="bImport">Importeer nieuwe transacties</button></div>
+</div>
+</section>
+<section>
+<h2>Transacties</h2>
+<div class="bar">
+<label>Maand<select id="bMonth"></select></label>
+<label>Categorie<select id="bCat"></select></label>
+<label>Tegenrekeninghouder<select id="bName"></select></label>
+<label>Zoeken<input id="bSearch" placeholder="Naam of omschrijving"></label>
+</div>
+<div class="scroll"><table id="bSum"></table></div>
+<div class="scroll" style="margin-top:16px"><table id="bTx"></table></div>
+<div class="bar" style="margin-top:12px"><button id="bAcc">Alle voorstellen overnemen</button><span id="bAccMsg" class="empty" role="status"></span><button class="ghost" id="bDel">Alle banktransacties verwijderen</button></div>
+</section>
+</main>
+
+<main id="aangifte" hidden>
+<a class="back" href="#home">‹ Terug naar home</a>
+<h1>Belastingaangifte</h1>
+<p class="sub">Vet gedrukte bedragen zijn berekend uit je administratie. De invulvelden vul je zelf in. Met Kopieer plak je het bedrag in de aangifte, in hele euro’s.</p>
+<section>
+<p class="empty" style="margin-bottom:12px">De aangifte over 2026 komt in 2027 beschikbaar. De opbouw hieronder volgt de gebruikelijke onderdelen van de aangifte inkomstenbelasting, maar de Belastingdienst vult veel gegevens vooraf in (loon, hypotheekrente, WOZ, bankrekeningen). Vergelijk daarom altijd met de vooraf ingevulde gegevens en met de aangifte zelf.</p>
+<div class="bar"><label>Belastingjaar<select id="agYear"></select></label><span id="agMsg" class="empty" role="status"></span></div>
+<div id="agBody"></div>
+</section>
+</main>
+
+<main id="woonhuis" hidden>
+<a class="back" href="#home">‹ Terug naar home</a>
+<h1>Woonhuis</h1>
+<p class="sub">Je eigen woning. De bedragen komen automatisch in Belastingaangifte onder Eigen woning, en de kosten komen uit je bank.</p>
+<section>
+<div class="bar"><label>Jaar<select id="whYear"></select></label></div>
+<div id="whBody"></div>
+</section>
+</main>
+
+<main id="verhuur" hidden>
+<a class="back" href="#home">‹ Terug naar home</a>
+<h1>Vastgoed: verhuurhuis</h1>
+<p class="sub">Vul je gegevens per jaar in. De box 3-bedragen komen automatisch in Belastingaangifte.</p>
+<section>
+<div class="bar"><label>Jaar<select id="vhYear"></select></label></div>
+<div id="vhBody"></div>
+</section>
+</main>
+
+<main id="backup" hidden>
+<a class="back" href="#home">‹ Terug naar home</a>
+<h1>Back-up en overzetten</h1>
+<p class="sub">Je gegevens staan alleen in de browser van dit apparaat. Bewaar regelmatig een back-up en zet die in OneDrive.</p>
+<section>
+<h2>Back-up maken</h2>
+<p class="empty" id="bkInfo"></p>
+<div class="bar" style="margin-top:12px"><button id="bkSave">Back-up opslaan</button><span id="bkMsg" class="empty" role="status"></span></div>
+<p class="empty">Het bestand krijgt een naam met de datum. Zet het daarna in je OneDrive-map, bijvoorbeeld via de Bestanden-app op je iPhone of via de OneDrive-map op je computer.</p>
+</section>
+<section>
+<h2>Back-up terugzetten of overzetten</h2>
+<p class="empty" style="margin-bottom:12px">Kies het back-upbestand, bijvoorbeeld uit OneDrive. Alle gegevens op dit apparaat worden daarbij vervangen.</p>
+<label>Back-upbestand<input id="bkFile" type="file" accept=".json,application/json"></label>
+<div id="bkPrev" class="empty" style="margin-top:12px" role="status"></div>
+</section>
+</main>
+
+<script>
+(function(){
+var KEY="zzp-uren-v1";
+var state={clients:[],hours:[]};
+try{var raw=localStorage.getItem(KEY);if(raw){var p=JSON.parse(raw);if(p&&p.clients&&p.hours)state=p;}}catch(e){}
+function save(){state.modified=new Date().toISOString();try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+function $(id){return document.getElementById(id);}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+function eur(v){return new Intl.NumberFormat("nl-NL",{style:"currency",currency:"EUR"}).format(v);}
+function num(v){return new Intl.NumberFormat("nl-NL",{maximumFractionDigits:2}).format(v);}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+function activeCl(){return state.clients.filter(function(c){return !c.inactive;});}
+function gridCl(){var has={};state.hours.forEach(function(h){if(h.date.slice(0,7)===gMonth)has[h.clientId]=1;});return state.clients.filter(function(c){return !c.inactive||has[c.id];});}
+function client(id){return state.clients.find(function(c){return c.id===id;});}
+function monthLabel(m){if(!m)return"Alle maanden";var d=new Date(m+"-01T00:00:00");return d.toLocaleDateString("nl-NL",{month:"long",year:"numeric"});}
+$("hDate").value=new Date().toISOString().slice(0,10);
+
+function renderClients(){
+  var t=$("clientTable");
+  var nIn=state.clients.filter(function(c){return c.inactive;}).length;$("clCount").textContent=state.clients.length?"("+state.clients.length+(nIn?", "+nIn+" inactief":"")+")":"";if(!state.clients.length)$("clBox").open=true;
+  if(!state.clients.length){t.innerHTML='<tr><td class="empty">Nog geen opdrachtgevers. Voeg de eerste hierboven toe.</td></tr>';}
+  else t.innerHTML='<thead><tr><th>Naam</th><th class="n">Uurtarief</th><th>Actief</th><th></th></tr></thead><tbody>'+state.clients.map(function(c){
+    return '<tr'+(c.inactive?' style="opacity:.6"':'')+'><td>'+esc(c.name)+(c.inactive?' <span class="empty">(inactief)</span>':'')+'</td><td class="n"><input data-rate="'+c.id+'" type="number" min="0" step="0.01" value="'+c.rate+'" style="width:100px;text-align:right" aria-label="Uurtarief '+esc(c.name)+'"></td><td><input type="checkbox" data-act="'+c.id+'"'+(c.inactive?'':' checked')+' aria-label="Actief: '+esc(c.name)+'"></td><td><button class="link" data-delc="'+c.id+'">Verwijderen</button></td></tr>';}).join("")+'</tbody>';
+  var opts=state.clients.map(function(c){return '<option value="'+c.id+'">'+esc(c.name)+'</option>';}).join(""),optsA=activeCl().map(function(c){return '<option value="'+c.id+'">'+esc(c.name)+'</option>';}).join("");
+  var cur=$("hClient").value;
+  $("hClient").innerHTML=optsA||'<option value="">Voeg eerst een opdrachtgever toe</option>';
+  if(cur&&client(cur))$("hClient").value=cur;
+  var fc=$("fClient").value;
+  $("fClient").innerHTML='<option value="">Alle opdrachtgevers</option>'+opts;
+  $("fClient").value=client(fc)?fc:"";
+}
+function renderMonths(){
+  var set={};state.hours.forEach(function(h){set[h.date.slice(0,7)]=1;});
+  set[new Date().toISOString().slice(0,7)]=1;
+  var ms=Object.keys(set).sort().reverse(),cur=$("fMonth").value;
+  $("fMonth").innerHTML='<option value="">Alle maanden</option>'+ms.map(function(m){return '<option value="'+m+'">'+monthLabel(m)+'</option>';}).join("");
+  $("fMonth").value=(cur===""||set[cur])?cur:ms[0];
+  if(cur===""&&!$("fMonth").dataset.init){$("fMonth").value=ms[0];$("fMonth").dataset.init="1";}
+}
+function filtered(){
+  var m=$("fMonth").value,c=$("fClient").value;
+  return state.hours.filter(function(h){return(!m||h.date.slice(0,7)===m)&&(!c||h.clientId===c);}).sort(function(a,b){return a.date<b.date?1:-1;});
+}
+function renderHours(){
+  var rows=filtered(),t=$("hoursTable"),th=0,tv=0;
+  if(!rows.length){t.innerHTML='<tr><td class="empty">Geen uren voor deze selectie.</td></tr>';$("totals").innerHTML="";return;}
+  t.innerHTML='<thead><tr><th>Datum</th><th>Opdrachtgever</th><th>Omschrijving</th><th class="n">Uren</th><th class="n">Tarief</th><th class="n">Bedrag</th><th></th></tr></thead><tbody>'+rows.map(function(h){
+    var c=client(h.clientId),name=c?c.name:"(verwijderd)",amt=h.hours*h.rate;th+=h.hours;tv+=amt;
+    return '<tr><td>'+new Date(h.date+"T00:00:00").toLocaleDateString("nl-NL")+'</td><td>'+esc(name)+'</td><td>'+esc(h.note||"")+'</td><td class="n">'+num(h.hours)+'</td><td class="n">'+eur(h.rate)+'</td><td class="n">'+eur(amt)+'</td><td><button class="link" data-delh="'+h.id+'">Verwijderen</button></td></tr>';}).join("")+'</tbody>';
+  $("totals").innerHTML='<div><b>'+num(th)+'</b><span>uren</span></div><div><b>'+eur(tv)+'</b><span>omzet excl. btw</span></div><div><b>'+eur(tv*0.21)+'</b><span>btw (21%)</span></div><div><b>'+eur(tv*1.21)+'</b><span>totaal incl. btw</span></div>';
+}
+function renderSum(){
+  var rows=filtered(),agg={};
+  rows.forEach(function(h){var a=agg[h.clientId]||(agg[h.clientId]={hours:0,amt:0});a.hours+=h.hours;a.amt+=h.hours*h.rate;});
+  var ids=Object.keys(agg),t=$("sumTable");
+  if(!ids.length){t.innerHTML='<tr><td class="empty">Nog niets om op te tellen.</td></tr>';return;}
+  var th=0,ta=0;
+  t.innerHTML='<thead><tr><th>Opdrachtgever</th><th class="n">Uren</th><th class="n">Omzet excl. btw</th></tr></thead><tbody>'+ids.map(function(id){var c=client(id);th+=agg[id].hours;ta+=agg[id].amt;
+    return '<tr><td>'+esc(c?c.name:"(verwijderd)")+'</td><td class="n">'+num(agg[id].hours)+'</td><td class="n">'+eur(agg[id].amt)+'</td></tr>';}).join("")+'</tbody><tfoot><tr><td>Totaal</td><td class="n">'+num(th)+'</td><td class="n">'+eur(ta)+'</td></tr></tfoot>';
+}
+var gMonth=new Date().toISOString().slice(0,7);
+function pad(n){return n<10?"0"+n:""+n;}
+function sumDay(d,c){return state.hours.filter(function(h){return h.date===d&&h.clientId===c;}).reduce(function(a,h){return a+h.hours;},0);}
+function renderGrid(){renderStd();
+  var box=$("gridBox");$("gLabel").textContent=monthLabel(gMonth);
+  if(!state.clients.length){box.innerHTML='<p class="empty">Voeg eerst een opdrachtgever toe.</p>';return;}
+  var y=+gMonth.slice(0,4),m=+gMonth.slice(5,7),n=new Date(y,m,0).getDate();
+  var gc=gridCl(),html='<table><thead><tr><th>Dag</th>'+gc.map(function(c){return '<th class="n">'+esc(c.name)+'</th>';}).join("")+'<th class="n">Totaal</th></tr></thead><tbody>';
+  for(var d=1;d<=n;d++){
+    var ds=gMonth+"-"+pad(d),dt=new Date(y,m-1,d),dow=dt.getDay();
+    html+='<tr'+(dow===0||dow===6||isHol(ds)?' class="wk"':'')+'><td>'+dt.toLocaleDateString("nl-NL",{weekday:"short",day:"numeric"})+(dow===1?weekBtns(ds):'')+'</td>'+gc.map(function(c){
+      var s=sumDay(ds,c.id);return '<td class="n"><input type="number" min="0" step="0.25" data-gd="'+ds+'" data-gc="'+c.id+'" value="'+(s?s:"")+'" aria-label="Uren '+esc(c.name)+' '+ds+'"></td>';}).join("")+'<td class="n" data-rt="'+ds+'"></td></tr>';
+  }
+  html+='</tbody><tfoot><tr><td>Totaal</td>'+gc.map(function(c){return '<td class="n" data-ct="'+c.id+'"></td>';}).join("")+'<td class="n" id="gAll"></td></tr></tfoot></table>';
+  box.innerHTML=html;gridTotals();
+}
+function gridTotals(){
+  var all=0;
+  Array.prototype.forEach.call(document.querySelectorAll("[data-rt]"),function(td){var ds=td.dataset.rt,s=0;state.clients.forEach(function(c){s+=sumDay(ds,c.id);});td.textContent=s?num(s):"";});
+  Array.prototype.forEach.call(document.querySelectorAll("[data-ct]"),function(td){var s=0;state.hours.forEach(function(h){if(h.clientId===td.dataset.ct&&h.date.slice(0,7)===gMonth)s+=h.hours;});all+=s;td.textContent=num(s);});
+  if($("gAll"))$("gAll").textContent=num(all);
+  var hrs=0,by={};state.hours.forEach(function(h){if(h.date.slice(0,7)===gMonth){hrs+=h.hours;var c=by[h.clientId]=by[h.clientId]||{};c[h.rate]=(c[h.rate]||0)+h.hours;}});
+  var sub=0,btw=0;Object.keys(by).forEach(function(id){var s=0;Object.keys(by[id]).forEach(function(r){s+=Math.round(by[id][r]*parseFloat(r)*100)/100;});sub+=s;btw+=Math.round(s*21)/100;});
+  $("gSum").innerHTML='<div>Totaal deze maand<b>'+num(hrs)+' uur</b></div><table><tr><td>Excl. btw</td><td class="n">'+eur(sub)+'</td></tr><tr><td>Btw 21%</td><td class="n">'+eur(btw)+'</td></tr><tr class="gt"><td>Totaal</td><td class="n">'+eur(sub+btw)+'</td></tr></table>';
+}
+state.stdWeek=state.stdWeek||{};
+var WD=['Ma','Di','Wo','Do','Vr'];
+var holCache={};
+function isoD(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function holidays(y){
+  if(holCache[y])return holCache[y];
+  var a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;
+  var E=new Date(y,mo-1,da),set={};
+  function add(n){set[isoD(new Date(y,mo-1,da+n))]=1;}
+  set[y+'-01-01']=1;add(-2);add(1);add(39);add(50);
+  set[isoD(new Date(y,3,27).getDay()===0?new Date(y,3,26):new Date(y,3,27))]=1;
+  set[y+'-12-25']=1;set[y+'-12-26']=1;
+  holCache[y]=set;return set;
+}
+function isHol(ds){return !!holidays(+ds.slice(0,4))[ds];}
+function addDays(ds,n){var d=new Date(ds+'T00:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function renderStd(){
+  var box=$('stdTbl');
+  if(!state.clients.length){box.innerHTML='<p class="empty">Voeg eerst een opdrachtgever toe.</p>';return;}
+  box.innerHTML='<table><thead><tr><th>Opdrachtgever</th>'+WD.map(function(d){return '<th class="n">'+d+'</th>';}).join('')+'</tr></thead><tbody>'+activeCl().map(function(c){var w=state.stdWeek[c.id]||[];return '<tr><td>'+esc(c.name)+'</td>'+WD.map(function(d,i){return '<td class="n"><input type="number" min="0" step="0.25" data-sw="'+c.id+'" data-sd="'+i+'" value="'+(w[i]||'')+'" aria-label="'+esc(c.name)+' '+d+'"></td>';}).join('')+'</tr>';}).join('')+'</tbody></table>';
+}
+function fillDay(ds,i){var n=0;if(isHol(ds))return 0;activeCl().forEach(function(c){var w=state.stdWeek[c.id],v=w&&w[i];if(v>0&&sumDay(ds,c.id)===0){state.hours.push({id:uid(),date:ds,clientId:c.id,hours:v,rate:c.rate,note:''});n++;}});return n;}
+function fillWeek(mon){var n=0;for(var i=0;i<5;i++)n+=fillDay(addDays(mon,i),i);return n;}
+function copyWeek(mon){var n=0,prev=addDays(mon,-7);activeCl().forEach(function(c){for(var i=0;i<7;i++){var src=state.hours.filter(function(h){return h.date===addDays(prev,i)&&h.clientId===c.id;}),dst=addDays(mon,i);if(src.length&&sumDay(dst,c.id)===0&&!isHol(dst)){state.hours.push({id:uid(),date:dst,clientId:c.id,hours:src.reduce(function(a,h){return a+h.hours;},0),rate:src[0].rate,note:src[0].note||''});n++;}}});return n;}
+function weekBtns(ds){return ' <button class="ghost" data-wstd="'+ds+'" title="Vul deze week met de standaardweek">Standaardweek</button><button class="ghost" data-wcp="'+ds+'" title="Kopieer de uren van de vorige week naar deze week">Kopieer vorige week</button>';}
+function hasStd(){return activeCl().some(function(c){var w=state.stdWeek[c.id];return w&&w.some(function(v){return v>0;});});}
+function gDone(n){save();renderAll();$('gMsg').textContent=n?n+' dagen ingevuld (alleen lege dagen; feestdagen overgeslagen).':'Niets ingevuld: de dagen zijn al gevuld of er is niets om te kopiëren.';}
+$('gFillMonth').onclick=function(){
+  if(!hasStd()){$('gMsg').textContent='Stel eerst een standaardweek in.';return;}
+  var y=+gMonth.slice(0,4),m=+gMonth.slice(5,7),nd=new Date(y,m,0).getDate(),n=0;
+  for(var d=1;d<=nd;d++){var dow=new Date(y,m-1,d).getDay();if(dow>=1&&dow<=5)n+=fillDay(gMonth+'-'+pad(d),dow-1);}
+  gDone(n);
+};
+document.addEventListener('click',function(e){var t=e.target;if(!t.dataset)return;
+  if(t.dataset.wstd){if(!hasStd()){$('gMsg').textContent='Stel eerst een standaardweek in.';return;}gDone(fillWeek(t.dataset.wstd));}
+  if(t.dataset.wcp)gDone(copyWeek(t.dataset.wcp));
+});
+document.addEventListener('change',function(e){var t=e.target;if(!t.dataset||!t.dataset.sw)return;var w=state.stdWeek[t.dataset.sw]||[0,0,0,0,0];w[+t.dataset.sd]=parseFloat(t.value)||0;state.stdWeek[t.dataset.sw]=w;save();});
+function shiftMonth(k){var y=+gMonth.slice(0,4),m=+gMonth.slice(5,7)-1+k;var d=new Date(y,m,1);gMonth=d.getFullYear()+"-"+pad(d.getMonth()+1);renderGrid();}
+$("gPrev").onclick=function(){shiftMonth(-1);};
+$("gNext").onclick=function(){shiftMonth(1);};
+document.addEventListener("change",function(e){
+  var t=e.target;if(!t.dataset||!t.dataset.gd)return;
+  var ds=t.dataset.gd,cid=t.dataset.gc,c=client(cid),v=parseFloat(t.value);if(!c)return;
+  var ex=state.hours.filter(function(h){return h.date===ds&&h.clientId===cid;}),first=ex[0];
+  state.hours=state.hours.filter(function(h){return !(h.date===ds&&h.clientId===cid);});
+  if(!isNaN(v)&&v>0)state.hours.push({id:uid(),date:ds,clientId:cid,hours:v,rate:first?first.rate:c.rate,note:first?first.note:""});
+  save();gridTotals();renderMonths();renderHours();renderSum();
+});
+function renderAll(){renderClients();renderMonths();renderHours();renderSum();renderGrid();}
+
+$("addClient").onclick=function(){
+  var n=$("cName").value.trim(),r=parseFloat($("cRate").value);
+  if(!n||isNaN(r)||r<0){$("msg").textContent="Vul een naam en een geldig uurtarief in.";return;}
+  state.clients.push({id:uid(),name:n,rate:r});save();$("cName").value="";$("cRate").value="";$("msg").textContent="";renderAll();
+};
+$("addHours").onclick=function(){
+  var d=$("hDate").value,cid=$("hClient").value,h=parseFloat($("hHours").value),c=client(cid);
+  if(!d||!c||isNaN(h)||h<=0){$("msg").textContent="Kies een datum en opdrachtgever en vul het aantal uren in.";return;}
+  state.hours.push({id:uid(),date:d,clientId:cid,hours:h,rate:c.rate,note:$("hNote").value.trim()});
+  save();$("hHours").value="";$("hNote").value="";$("msg").textContent="Opgeslagen: "+num(h)+" uur voor "+c.name+".";renderAll();
+};
+document.addEventListener("click",function(e){
+  var t=e.target;
+  if(t.dataset.delh){state.hours=state.hours.filter(function(h){return h.id!==t.dataset.delh;});save();renderAll();}
+  if(t.dataset.delc){var c=client(t.dataset.delc);if(confirm("Opdrachtgever ‘"+c.name+"’ verwijderen? Bestaande uren blijven bewaard.")){state.clients=state.clients.filter(function(x){return x.id!==c.id;});save();renderAll();}}
+});
+document.addEventListener("change",function(e){
+  var t=e.target;
+  if(t.dataset.act){var ca=client(t.dataset.act);if(ca){ca.inactive=!t.checked;save();renderAll();}}
+  if(t.dataset.rate){var c=client(t.dataset.rate),v=parseFloat(t.value);if(c&&!isNaN(v)&&v>=0){c.rate=v;save();$("msg").textContent="Nieuw tarief geldt voor nieuwe uren; eerder ingevoerde uren behouden hun oude tarief.";}}
+  if(t.id==="fMonth"||t.id==="fClient"){renderHours();renderSum();}
+});
+$("exportCsv").onclick=function(){
+  var rows=filtered(),out=["Datum;Opdrachtgever;Omschrijving;Uren;Tarief;Bedrag"];
+  rows.forEach(function(h){var c=client(h.clientId);out.push([h.date,c?c.name:"",(h.note||"").replace(/;/g,","),String(h.hours).replace(".",","),String(h.rate).replace(".",","),String(h.hours*h.rate).replace(".",",")].join(";"));});
+  saveFile('uren.csv','\ufeff'+out.join('\n'),$("msg"));
+};
+var CMP_DEF={name:"S.P.H. Consultancy",place:"Monster",address:"’s Gravenzandseweg 1 F, 2681 RJ Monster",phone:"06-18434847",email:"sphoekstra@outlook.com",iban:"NL73 KNAB 0400 1900 36",bic:"KNABNL2H",kvk:"77322703",btw:"NL003180628B91"};
+var CMP_LBL={name:"Bedrijfsnaam",place:"Plaats",address:"Adres",phone:"Telefoon",email:"E-mail",iban:"IBAN",bic:"BIC",kvk:"KvK-nummer",btw:"Btw-nummer"};
+function company(){return Object.assign({},CMP_DEF,state.company||{});}
+function cap(s){return s.charAt(0).toUpperCase()+s.slice(1);}
+function money(v){return new Intl.NumberFormat("nl-NL",{minimumFractionDigits:2,maximumFractionDigits:2}).format(v);}
+var invReady=false;
+function initInv(){
+  if(!invReady){invReady=true;
+    $("invDate").value=new Date().toISOString().slice(0,10);
+    $("invSubject").value=state.invSubject||"Factuur inhuur Siebrand Hoekstra";
+    var cmp=company();$("cmpFields").innerHTML=Object.keys(CMP_LBL).map(function(k){return '<label>'+CMP_LBL[k]+'<input data-cmp="'+k+'" value="'+esc(cmp[k])+'"></label>';}).join("");
+    $("cmpFields").addEventListener("input",function(e){var k=e.target.dataset.cmp;if(!k)return;state.company=state.company||{};state.company[k]=e.target.value;save();renderInv();});
+    $("invClient").onchange=invFillClient;
+    $("invMonth").onchange=renderInv;$("invDate").oninput=renderInv;
+    $("invSubject").oninput=function(){state.invSubject=this.value;save();renderInv();};
+    $("invCode").oninput=$("invProduct").oninput=function(){var id=$("invClient").value;if(id){state.codes=state.codes||{};state.codes[id]={code:$("invCode").value,product:$("invProduct").value};save();}renderInv();};
+    $("invPrint").onclick=function(){window.print();};
+  }
+  var sel=$("invClient"),cur=sel.value;
+  sel.innerHTML=state.clients.map(function(c){return '<option value="'+c.id+'">'+esc(c.name)+'</option>';}).join("")||'<option value="">Geen opdrachtgevers</option>';
+  if(cur&&client(cur))sel.value=cur;
+  invFillClient();
+}
+function invFillClient(){
+  var id=$("invClient").value,c=client(id),ms={};
+  state.hours.forEach(function(h){if(h.clientId===id)ms[h.date.slice(0,7)]=1;});
+  var list=Object.keys(ms).sort().reverse(),cur=$("invMonth").value;
+  $("invMonth").innerHTML=list.map(function(m){return '<option value="'+m+'">'+cap(monthLabel(m))+'</option>';}).join("")||'<option value="">Geen uren</option>';
+  if(cur&&ms[cur])$("invMonth").value=cur;
+  var cd=(state.codes||{})[id]||{};
+  $("invCode").value=cd.code!=null?cd.code:(c?c.name.split(" ")[0].toUpperCase():"");
+  $("invProduct").value=cd.product!=null?cd.product:(c?(c.name.split(" ").slice(1).join(" ")||"Werkzaamheden"):"");
+  renderInv();
+}
+function renderInv(){
+  var P=$("invPaper"),id=$("invClient").value,m=$("invMonth").value,cmp=company();
+  if(!id||!m){P.innerHTML='<p class="empty">Kies een opdrachtgever en maand met geregistreerde uren.</p>';return;}
+  var by={};state.hours.forEach(function(h){if(h.clientId===id&&h.date.slice(0,7)===m){by[h.rate]=(by[h.rate]||0)+h.hours;}});
+  var sub=0,rows=Object.keys(by).sort().map(function(r){var q=by[r],k=Math.round(q*parseFloat(r)*100)/100;sub+=k;
+    return '<tr><td>'+esc($("invProduct").value)+'</td><td class="n">'+num(q)+'</td><td>uren</td><td class="n">'+money(parseFloat(r))+'</td><td class="n">'+money(k)+'</td></tr>';}).join("");
+  var btw=Math.round(sub*21)/100,d=$("invDate").value?new Date($("invDate").value+"T00:00:00").toLocaleDateString("nl-NL",{day:"numeric",month:"long",year:"numeric"}):"";
+  P.innerHTML='<div class="ph">'+esc(cmp.name)+'</div><p class="idate">'+esc(cmp.place)+', '+d+'</p>'
+   +'<p>Betreft: '+esc($("invSubject").value)+'</p><p>Periode: '+cap(monthLabel(m))+'</p><p>Factuurnummer: '+m+' '+esc($("invCode").value)+'</p>'
+   +'<table class="il"><thead><tr><th>Product type</th><th class="n">Hoeveelheid</th><th>Eenheid</th><th class="n">Prijs per eenheid</th><th class="n">Kosten</th></tr></thead><tbody>'+rows+'</tbody></table>'
+   +'<table class="it"><tr><td>Subtotaal</td><td class="n">'+money(sub)+'</td></tr><tr><td>Btw 21%</td><td class="n">'+money(btw)+'</td></tr><tr class="itot"><td>Totaal</td><td class="n">'+money(sub+btw)+'</td></tr></table>'
+   +'<p class="pay"><em>Gelieve bovenstaande bedrag binnen 30 dagen te voldoen op ondergenoemde rekening.</em></p>'
+   +'<div class="pf">'+esc(cmp.name)+' • '+esc(cmp.address)+' • '+esc(cmp.phone)+' • '+esc(cmp.email)+'<br>IBAN: '+esc(cmp.iban)+' • BIC: '+esc(cmp.bic)+' • KvK: '+esc(cmp.kvk)+' • Btw-nummer: '+esc(cmp.btw)+'</div>';
+}
+var CATS=['Omzet 21%','Omzet 9% of 0%','Omzet btw verlegd of buitenland','Inkoopkosten / Kostprijs omzet','Afschrijvingen','Auto- en transportkosten','Leasekosten auto (Ayvens)','Belasting: wegenbelasting (geen btw)','Huisvestingskosten','Onderhoudskosten (overig)','Verkoopkosten','Andere kosten (algemene & kantoorkosten)','Boekhouder en advieskosten','Bankkosten','Verzekering: zakelijk (bedrijfskosten)','Verzekering: auto en motor (zakelijk)','Verzekering: AOV (persoonlijke aftrek)','Verzekering: zorg (niet aftrekbaar)','Verzekering: leven en overlijdensrisico (niet aftrekbaar)','Verzekering: eigen woning (niet aftrekbaar)','Verzekering: verhuurhuis (niet aftrekbaar)','Verzekering: overig privé (niet aftrekbaar)','Investeringen','Niet aftrekbaar','Belasting: btw (betaling of teruggave)','Belasting: voorlopige aanslag IB en Zvw','Belasting: definitieve aanslag IB en Zvw (naheffing of teruggave)','Belasting: gemeentelijke heffingen eigen woning (OZB, riool, afval)','Belasting: gemeentelijke heffingen verhuurhuis (OZB, riool, afval)','Belasting: waterschapsbelasting','Belasting: belastingrente en boetes (niet aftrekbaar)','Belasting: overig (erf-, schenk-, overdrachtsbelasting e.d.)','Interne overboeking (eigen rekeningen)','Salaris (privé-opname, geen kosten)','Reservering inkomstenbelasting','Reservering omzetbelasting','Privé-opname of -storting','Verhuurhuis','Eigen woning','Beleggingen','Inkomen partner','Overig'];
+var CATS_AZ=CATS.slice().sort(function(a,b){return a.localeCompare(b,'nl');});
+var BTWP={'Leasekosten auto (Ayvens)':'21% (zie bijtelling)','Omzet 21%':'21%','Omzet 9% of 0%':'9% of 0%','Omzet btw verlegd of buitenland':'0% (verlegd)','Inkoopkosten / Kostprijs omzet':'meestal 21%','Afschrijvingen':'n.v.t.','Auto- en transportkosten':'meestal 21%','Belasting: wegenbelasting (geen btw)':'geen btw','Huisvestingskosten':'wisselend','Onderhoudskosten (overig)':'meestal 21%','Verkoopkosten':'wisselend 21% / 9%','Andere kosten (algemene & kantoorkosten)':'meestal 21%','Bankkosten':'vrijgesteld','Boekhouder en advieskosten':'meestal 21%','Investeringen':'meestal 21%','Niet aftrekbaar':'n.v.t.','Belasting: btw (betaling of teruggave)':'n.v.t.','Belasting: voorlopige aanslag IB en Zvw':'n.v.t.','Interne overboeking (eigen rekeningen)':'n.v.t.','Privé-opname of -storting':'n.v.t.','Verhuurhuis':'vrijgesteld','Eigen woning':'n.v.t.','Beleggingen':'n.v.t.','Inkomen partner':'n.v.t.','Overig':'wisselend'};
+CATS.forEach(function(c){if(c.indexOf('Verzekering:')===0)BTWP[c]='vrijgesteld';});
+BTWP['Salaris (privé-opname, geen kosten)']='n.v.t.';BTWP['Reservering inkomstenbelasting']='n.v.t.';BTWP['Reservering omzetbelasting']='n.v.t.';
+BTWP['Belasting: definitieve aanslag IB en Zvw (naheffing of teruggave)']='geen btw';BTWP['Belasting: gemeentelijke heffingen eigen woning (OZB, riool, afval)']='geen btw';BTWP['Belasting: gemeentelijke heffingen verhuurhuis (OZB, riool, afval)']='geen btw';BTWP['Belasting: waterschapsbelasting']='geen btw';BTWP['Belasting: belastingrente en boetes (niet aftrekbaar)']='geen btw';BTWP['Belasting: overig (erf-, schenk-, overdrachtsbelasting e.d.)']='geen btw';
+function catOpt(c,sel){return '<option value="'+c+'"'+(sel?' selected':'')+'>'+c+' · btw '+(BTWP[c]||'n.v.t.')+'</option>';}
+var OLDCAT={'Auto: wegenbelasting (geen btw)':'Belasting: wegenbelasting (geen btw)','Betaling of teruggave btw':'Belasting: btw (betaling of teruggave)','Voorlopige aanslag IB en Zvw':'Belasting: voorlopige aanslag IB en Zvw','Omzet ZZP':'Omzet 21%','Zakelijke kosten':'Andere kosten (algemene & kantoorkosten)','Representatie en gemengd':'Verkoopkosten','Vervoerskosten':'Auto- en transportkosten','Btw en belasting':'Belasting: btw (betaling of teruggave)','Privé':'Privé-opname of -storting','Verzekeringskosten':''};
+state.bank=state.bank||[];state.rules=state.rules||[];
+function mapCat(c){if(Object.prototype.hasOwnProperty.call(OLDCAT,c))return OLDCAT[c];if(/^(Auto|Motorscooter): /.test(c||''))return 'Auto- en transportkosten';return c;}
+state.bank.forEach(function(t){t.cat=mapCat(t.cat);});state.rules.forEach(function(r){r.cat=mapCat(r.cat);});state.rules=state.rules.filter(function(r){return r.cat;});
+var bData=[],bFile='';
+function parseCsv(t){
+  t=t.replace(/^\ufeff/,'');var first=t.split(/\r?\n/)[0]||'',del=';',best=0;
+  [';',',','\t'].forEach(function(c){var n=first.split(c).length;if(n>best){best=n;del=c;}});
+  var rows=[],row=[],cur='',q=false;
+  for(var i=0;i<t.length;i++){var ch=t[i];
+    if(q){if(ch==='"'){if(t[i+1]==='"'){cur+='"';i++;}else q=false;}else cur+=ch;}
+    else if(ch==='"')q=true;
+    else if(ch===del){row.push(cur);cur='';}
+    else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;row.push(cur);rows.push(row);row=[];cur='';}
+    else cur+=ch;}
+  if(cur!==''||row.length){row.push(cur);rows.push(row);}
+  return rows;
+}
+function pAmt(v){
+  if(typeof v==='number')return v;
+  var s=String(v).trim();if(!s)return null;
+  var neg=/^\(.*\)$/.test(s)||/-\s*$/.test(s);
+  s=s.replace(/[^\d.,+-]/g,'').replace(/^\+/,'').replace(/-+$/,'');
+  var lc=s.lastIndexOf(','),ld=s.lastIndexOf('.');
+  if(lc>-1&&ld>-1){s=lc>ld?s.replace(/\./g,'').replace(',','.'):s.replace(/,/g,'');}
+  else if(lc>-1)s=s.replace(',','.');
+  var n=parseFloat(s);if(isNaN(n))return null;
+  return neg&&n>0?-n:n;
+}
+function pDate(v){
+  var d,m;
+  if(v instanceof Date)return v.getFullYear()+'-'+pad(v.getMonth()+1)+'-'+pad(v.getDate());
+  if(typeof v==='number'&&v>20000){d=new Date(Math.round((v-25569)*86400000));return d.getUTCFullYear()+'-'+pad(d.getUTCMonth()+1)+'-'+pad(d.getUTCDate());}
+  var s=String(v).trim();
+  m=s.match(/^(\d{4})[-\/.]?(\d{2})[-\/.]?(\d{2})/);if(m)return m[1]+'-'+m[2]+'-'+m[3];
+  m=s.match(/(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/);if(m)return m[3]+'-'+pad(+m[2])+'-'+pad(+m[1]);
+  return null;
+}
+function readBank(f){
+  bFile=f.name||'';
+  var rd=new FileReader(),isCsv=/\.(csv|txt)$/i.test(f.name);
+  rd.onload=function(){
+    var rows;
+    try{
+      if(isCsv)rows=parseCsv(rd.result);
+      else{
+        if(typeof XLSX==='undefined'){$('bMsg').textContent='Excel-bestanden lezen lukt nu niet. Sla het bestand op als CSV en probeer opnieuw.';return;}
+        var wb=XLSX.read(rd.result,{type:'array',cellDates:true});
+        rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''});
+      }
+    }catch(e){$('bMsg').textContent='Dit bestand kon niet worden gelezen. Probeer een CSV-export.';return;}
+    setupMap(rows);
+  };
+  if(isCsv)rd.readAsText(f);else rd.readAsArrayBuffer(f);
+}
+function setupMap(rows){
+  rows=rows.filter(function(r){return r.some(function(c){return String(c).trim()!=='';});});
+  if(!rows.length){$('bMsg').textContent='Geen gegevens gevonden in dit bestand.';return;}
+  var hi=0;
+  for(var i=0;i<Math.min(15,rows.length);i++){var l=rows[i].map(function(c){return String(c).toLowerCase();});
+    if(l.some(function(c){return /datum|date/.test(c);})&&l.some(function(c){return /bedrag|amount/.test(c);})){hi=i;break;}}
+  var head=rows[hi].map(String);bData=rows.slice(hi+1);
+  var opts='<option value="-1">(geen)</option>'+head.map(function(h,i){return '<option value="'+i+'">'+esc(h||'Kolom '+(i+1))+'</option>';}).join('');
+  var f={mDate:/datum|date/,mAmt:/bedrag|amount/,mSign:/af.?bij|debet.?credit|credit.?debet/,mName:/tegenrekeninghouder|naam|tegenpartij|counterparty|name/,mDesc:/omschrijving|description|mededeling/,mOwn:/^(rekeningnummer|rekening|iban|eigen.?rekening|account.?number)$/,mAcct:/^(tegenrekening(nummer)?|tegen.?iban|iban.?tegen\w*|counterparty.?(iban|account)|rekeningnummer.?tegen\w*)$/};
+  Object.keys(f).forEach(function(id){var el=$(id);el.innerHTML=opts;var ix=-1;head.forEach(function(h,i){if(ix<0&&f[id].test(h.toLowerCase()))ix=i;});el.value=String(ix);});
+  $('bMsg').textContent='';$('bMap').hidden=false;prevBank();
+}
+function buildTx(){
+  var ix={d:+$('mDate').value,a:+$('mAmt').value,s:+$('mSign').value,n:+$('mName').value,o:+$('mDesc').value,k:+$('mAcct').value,w:+$('mOwn').value},out=[],bad=0,cnt={};
+  bData.forEach(function(r){
+    var d=ix.d>=0?pDate(r[ix.d]):null,a=ix.a>=0?pAmt(r[ix.a]):null;
+    if(!d||a===null){bad++;return;}
+    if(ix.s>=0){var sg=String(r[ix.s]).trim();if(/^(af|afschrijving(en)?|debet|d|db)$/i.test(sg))a=-Math.abs(a);else if(/^(bij|bijschrijving(en)?|credit|c|cr)$/i.test(sg))a=Math.abs(a);}
+    var nm=ix.n>=0?String(r[ix.n]).trim():'',ds=ix.o>=0?String(r[ix.o]).trim():'',base=d+'|'+a+'|'+nm+'|'+ds;
+    cnt[base]=(cnt[base]||0)+1;out.push({key:base+'|'+cnt[base],date:d,amount:a,name:nm,desc:ds,acct:ix.k>=0?String(r[ix.k]).trim():'',own:ix.w>=0?String(r[ix.w]).trim():'',src:bFile});
+  });
+  return{out:out,bad:bad};
+}
+function altKey(n){return n.date+'|'+(-n.amount)+'|'+n.name+'|'+n.desc+'|'+n.key.split('|').pop();}
+function prevBank(){
+  var r=buildTx(),ex={};state.bank.forEach(function(t){ex[t.key]=1;});
+  var nw=r.out.filter(function(t){return !ex[t.key]&&!(t.amount<0&&ex[altKey(t)]);}),old=r.out.length-nw.length;
+  $('bPrev').textContent=r.out.length+' transacties herkend, '+nw.length+' nieuw'+(old?', '+old+' al aanwezig':'')+(r.bad?', '+r.bad+' regels overgeslagen (geen geldige datum of bedrag)':'')+'. Controleer hieronder of de kolommen kloppen.';
+  $('bPrevT').innerHTML=r.out.length?'<thead><tr><th>Datum</th><th>Tegenrekeninghouder</th><th>Omschrijving</th><th class="n">Bedrag</th></tr></thead><tbody>'+r.out.slice(0,5).map(function(t){return '<tr><td>'+t.date+'</td><td>'+esc(t.name)+'</td><td class="desc">'+esc(t.desc)+'</td><td class="n'+(t.amount<0?' neg':'')+'">'+eur(t.amount)+'</td></tr>';}).join('')+'</tbody>':'';
+  return nw;
+}
+function prioCat(t){
+  if(!(t.amount<0))return '';
+  var s=(t.name+' '+t.desc).toLowerCase();
+  if(has(s,['reservering omzetbelasting','reservering btw','btw reservering','btw-reservering','reservering omzet']))return 'Reservering omzetbelasting';
+  if(has(s,['reservering inkomstenbelasting','reservering ib','ib reservering','ib-reservering','reservering belasting','reservering inkomsten']))return 'Reservering inkomstenbelasting';
+  if(s.indexOf('salaris')>-1)return 'Salaris (privé-opname, geen kosten)';
+  return '';
+}
+function autoCat(t){if(prioCat(t))return '';var s=(t.name+' '+t.desc).toLowerCase(),c='';state.rules.forEach(function(r){if(!c&&s.indexOf(r.kw)>-1)c=r.cat;});return c;}
+function has(s,a){return a.some(function(k){return s.indexOf(k)>-1;});}
+var KWMAP=[
+ ['Leasekosten auto (Ayvens)',['ayvens']],
+ ['Boekhouder en advieskosten',['boekhouder','boekhouding','administratiekantoor','accountant','belastingadviseur','fiscalist']],
+ ['Salaris (privé-opname, geen kosten)',['salaris']],
+ ['Belasting: waterschapsbelasting',['waterschap','hoogheemraadschap']],
+ ['Belasting: belastingrente en boetes (niet aftrekbaar)',['belastingrente','boete belastingdienst']],
+ ['Belasting: wegenbelasting (geen btw)',['wegenbelasting','motorrijtuigenbelasting','motorrijtuigen']],
+ ['Verzekering: auto en motor (zakelijk)',['motorverzekering','autoverzekering','scooterverzekering','wa-verzekering','allrisk','all-risk']],
+ ['Verzekering: AOV (persoonlijke aftrek)',['arbeidsongeschikt','aov-','aov premie',' aov ']],
+ ['Verzekering: zorg (niet aftrekbaar)',['zorgverzekering','zilveren kruis','menzis','vgz','cz groep','ditzo','onvz','zorg en zekerheid','ziektekosten']],
+ ['Verzekering: leven en overlijdensrisico (niet aftrekbaar)',['levensverzekering','overlijdensrisico','credit life','iptiq','uitvaartverzekering']],
+ ['Verzekering: zakelijk (bedrijfskosten)',['beroepsaansprakelijkheid','bedrijfsaansprakelijkheid','bedrijfsverzekering','zakelijke verzekering']],
+ ['Niet aftrekbaar',['boete','bekeuring','cjib','verkeersboete','openbaar ministerie','dwangsom']],
+ ['Auto- en transportkosten',['shell','tinq','esso','texaco','tango','q8','tankstation','fastned','allego','laadpaal','newmotion','parkeer','q-park','parking','anwb','rdw','wegenbelasting','garage','autobedrijf','apk','autoverzekering','motorverzekering','scooter','kwikfit','halfords','ovpay']],
+ ['Verkoopkosten',['google ads','facebook ads','meta ads','advertentie','hosting','domeinnaam','vistaprint','drukwerk','hotel','booking.com','vliegticket','klm','transavia','restaurant','lunch','diner','horeca','relatiegeschenk','cadeau','congres','catering']],
+ ['Huisvestingskosten',['opslagbox','kantoorhuur','huur kantoor','flexplek','regus','seats2meet']],
+ ['Privé-opname of -storting',['geldautomaat','pinopname','geldopname','privé','prive']],
+ ['Bankkosten',['betaalrekening','bankpakket','pakketkosten','zakelijk pakket','bankkosten','creditcardkosten','rekeningkosten']],
+ ['Andere kosten (algemene & kantoorkosten)',['betaalrekening','bankpakket','pakketkosten','zakelijk pakket','bankkosten','creditcardkosten','telefoon','internet','boekhouder','kantoorartikelen','microsoft','google','adobe','dropbox','kpn','odido','vodafone','ziggo','zoom','slack','github','openai','anthropic','linkedin','kamer van koophandel','kvk','aansprakelijkheid','abonnement','vakliteratuur','moneybird','e-boekhouden','informer','coolblue','bol.com','staples','mediamarkt']]
+];
+function suggestCat(t){
+  var pc=prioCat(t);if(pc)return pc;
+  var r=autoCat(t);if(r)return r;
+  var s=(t.name+' '+t.desc).toLowerCase();
+  if(s.indexOf('belastingdienst')>-1){
+    if(has(s,['motorrijtuigen','wegenbelasting']))return 'Belasting: wegenbelasting (geen btw)';
+    if(has(s,['inkomstenbelasting','zorgverzekeringswet','zvw','voorlopige aanslag']))return 'Belasting: voorlopige aanslag IB en Zvw';
+    if(has(s,['omzetbelasting','btw']))return 'Belasting: btw (betaling of teruggave)';
+  }
+  if(t.amount>0){
+    if(has(s,['factuur','invoice']))return 'Omzet 21%';
+    var hit=state.clients.some(function(c){var n=c.name.toLowerCase(),f=n.split(' ')[0];return s.indexOf(n)>-1||(f.length>=3&&s.indexOf(f)>-1);});
+    return hit?'Omzet 21%':'';
+  }
+  for(var i=0;i<KWMAP.length;i++){if(has(s,KWMAP[i][1]))return KWMAP[i][0];}
+  return '';
+}
+function selCell(t){
+  var sug=(t.cat||t.nosug)?'':suggestCat(t),cur=t.cat||sug;
+  return '<select data-bt="'+t.id+'" aria-label="Categorie"'+(sug?' class="sug" title="Voorstel op basis van de omschrijving"':(t.cat?' class="done"':''))+'><option value="">Niet ingedeeld</option>'+CATS_AZ.map(function(x){return catOpt(x,cur===x);}).join('')+'</select>'+(sug?' <button class="ghost" data-acc="'+t.id+'" title="Voorstel overnemen" aria-label="Voorstel overnemen">✓</button>':'');
+}
+document.addEventListener('click',function(e){
+  var t=e.target;if(!t.dataset||!t.dataset.acc)return;
+  var tx=state.bank.find(function(x){return x.id===t.dataset.acc;}),s=tx&&suggestCat(tx),sel=document.querySelector('select[data-bt="'+t.dataset.acc+'"]');
+  if(s&&sel){sel.value=s;sel.dispatchEvent(new Event('change',{bubbles:true}));}
+});
+$('bAcc').onclick=function(){
+  var n=0;state.bank.forEach(function(x){if(!x.cat&&!x.nosug){var s=suggestCat(x);if(s){x.cat=s;n++;}}});
+  save();$('bAccMsg').textContent=n?n+' voorstellen overgenomen.':'Geen voorstellen om over te nemen.';renderBank();
+};
+function renderBank(){
+  var mo={};state.bank.forEach(function(t){mo[t.date.slice(0,7)]=1;});
+  var ml=Object.keys(mo).sort().reverse(),cm=$('bMonth').value;
+  $('bMonth').innerHTML='<option value="">Alle maanden</option>'+ml.map(function(m){return '<option value="'+m+'">'+cap(monthLabel(m))+'</option>';}).join('');
+  $('bMonth').value=mo[cm]?cm:'';
+  var cc=$('bCat').options.length?$('bCat').value:'*';
+  $('bCat').innerHTML='<option value="*">Alle categorieën</option><option value="">Niet ingedeeld</option>'+CATS_AZ.map(function(c){return catOpt(c,false);}).join('');
+  $('bCat').value=(cc==='*'||cc===''||CATS.indexOf(cc)>-1)?cc:'*';
+  var names={};state.bank.forEach(function(t){if(t.name)names[t.name]=1;});
+  var cn=$('bName').options.length?$('bName').value:'*';
+  $('bName').innerHTML='<option value="*">Alle tegenrekeninghouders</option>'+Object.keys(names).sort(function(a,b){return a.localeCompare(b,'nl');}).map(function(n){return '<option value="'+esc(n)+'">'+esc(n)+'</option>';}).join('');
+  $('bName').value=names[cn]?cn:'*';
+  var m=$('bMonth').value,c=$('bCat').value,nm=$('bName').value,s=$('bSearch').value.toLowerCase();
+  var rows=state.bank.filter(function(t){return(!m||t.date.slice(0,7)===m)&&(c==='*'||t.cat===c)&&(nm==='*'||t.name===nm)&&(!s||(t.name+' '+t.desc).toLowerCase().indexOf(s)>-1);}).sort(function(a,b){return a.date<b.date?1:-1;});
+  var agg={},tin=0,tout=0;
+  rows.forEach(function(t){var k=t.cat||'Niet ingedeeld',a=agg[k]||(agg[k]={i:0,u:0});if(t.amount>=0){a.i+=t.amount;tin+=t.amount;}else{a.u+=t.amount;tout+=t.amount;}});
+  var ks=Object.keys(agg).sort();
+  $('bSum').innerHTML=ks.length?'<thead><tr><th>Categorie</th><th class="n">Inkomsten</th><th class="n">Uitgaven</th></tr></thead><tbody>'+ks.map(function(k){return '<tr><td>'+k+'</td><td class="n">'+eur(agg[k].i)+'</td><td class="n">'+eur(agg[k].u)+'</td></tr>';}).join('')+'</tbody><tfoot><tr><td>Totaal</td><td class="n">'+eur(tin)+'</td><td class="n">'+eur(tout)+'</td></tr></tfoot>':'<tr><td class="empty">Nog geen transacties. Importeer hierboven een bestand uit je bank.</td></tr>';
+  $('bTx').innerHTML=rows.length?'<thead><tr><th>Datum</th><th>Tegenrekeninghouder</th><th class="n">Bedrag</th><th>Categorie</th><th>Omschrijving</th></tr></thead><tbody>'+rows.slice(0,300).map(function(t){return '<tr class="txr" data-tx="'+t.id+'"><td>'+t.date+'</td><td>'+esc(t.name)+'</td><td class="n'+(t.amount<0?' neg':'')+'">'+eur(t.amount)+'</td><td>'+selCell(t)+'</td><td class="desc" title="'+esc(t.desc)+'">'+esc(t.desc)+'</td></tr>';}).join('')+'</tbody>'+(rows.length>300?'<tfoot><tr><td colspan="5" class="empty">De eerste 300 van '+rows.length+' transacties. Filter om de rest te zien.</td></tr></tfoot>':''):'';
+}
+$('bFile').onchange=function(){if(this.files[0])readBank(this.files[0]);};
+['mDate','mAmt','mSign','mName','mDesc','mAcct','mOwn'].forEach(function(id){$(id).onchange=prevBank;});
+$('bImport').onclick=function(){
+  var nw=prevBank();
+  var ob={};state.bank.forEach(function(x){ob[x.key]=x;});var fixed=0;buildTx().out.forEach(function(n){var o=ob[n.key];if(o){if(!o.acct&&n.acct)o.acct=n.acct;if(!o.own&&n.own)o.own=n.own;if(!o.src&&n.src)o.src=n.src;return;}
+    if(n.amount<0){var a=altKey(n),o2=ob[a];if(o2&&o2.amount>0){o2.amount=n.amount;o2.key=n.key;if(!o2.acct&&n.acct)o2.acct=n.acct;if(!o2.own&&n.own)o2.own=n.own;if(!o2.src&&n.src)o2.src=n.src;fixed++;}}});
+  nw.forEach(function(t){t.id=uid();t.cat=autoCat(t);state.bank.push(t);});
+  save();$('bMsg').textContent=nw.length+' transacties geïmporteerd'+(fixed?', bij '+fixed+' bestaande transacties is het teken van het bedrag hersteld (uitgave)':'')+'.';$('bMap').hidden=true;$('bFile').value='';renderBank();
+};
+$('bSearch').oninput=renderBank;
+$('bDel').onclick=function(){if(confirm('Alle geïmporteerde banktransacties verwijderen?')){state.bank=[];save();renderBank();}};
+document.addEventListener('change',function(e){
+  var t=e.target;if(t.id==='bMonth'||t.id==='bCat'||t.id==='bName'){renderBank();return;}
+  if(!t.dataset||!t.dataset.bt)return;
+  var tx=state.bank.find(function(x){return x.id===t.dataset.bt;});if(!tx)return;
+  tx.cat=t.value;tx.nosug=!t.value;
+  if(tx.name){var kw=tx.name.toLowerCase();state.rules=state.rules.filter(function(r){return r.kw!==kw;});
+    if(t.value){state.rules.push({kw:kw,cat:t.value});state.bank.forEach(function(x){if(!x.cat&&x.name.toLowerCase()===kw&&!prioCat(x))x.cat=t.value;});}}
+  save();renderBank();
+});
+function closeTx(){$('txModal').hidden=true;}
+document.addEventListener('click',function(e){
+  var tg=e.target;
+  if(tg.id==='txModal'||tg.id==='txClose'){closeTx();return;}
+  if(tg.closest('select,option,input,button,a'))return;
+  var tr=tg.closest&&tg.closest('tr.txr');if(!tr)return;
+  var tx=state.bank.find(function(x){return x.id===tr.dataset.tx;});if(!tx)return;
+  $('txBody').innerHTML='<dt>Datum</dt><dd>'+esc(tx.date)+'</dd><dt>Bedrag</dt><dd>'+eur(tx.amount)+'</dd><dt>Tegenrekeninghouder</dt><dd>'+(esc(tx.name||'')||'–')+'</dd><dt>Tegenrekening</dt><dd>'+(esc(tx.acct||'')||'–')+'</dd><dt>Eigen rekening</dt><dd>'+(esc(tx.own||'')||'–')+'</dd><dt>Uit bestand</dt><dd>'+(esc(tx.src||'')||'–')+'</dd><dt>Omschrijving</dt><dd>'+(esc(tx.desc||'')||'–')+'</dd><dt>Categorie</dt><dd>'+(esc(tx.cat)||'Niet ingedeeld')+'</dd>';
+  $('txModal').hidden=false;$('txClose').focus();
+});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeTx();});
+state.tax=Object.assign({res:50,za:1200,mkb:12.7,costs:true,auto:true,bijt:8578.5,zvw:true},state.tax||{});
+var ZVW={2020:[5.45,57232],2021:[5.75,58311],2022:[5.5,59706],2023:[5.43,66956],2024:[5.32,71628],2025:[5.26,75864],2026:[4.85,79409]};
+var AANSL={2020:{ib:30254,zvw:2769,winst:null,t:'definitief'},2021:{ib:48356,zvw:3218,winst:112949,t:'definitief IB, Zvw'},2022:{ib:49339,zvw:3283,winst:115072,t:'definitief'},2023:{ib:63843,zvw:3635,winst:140315,t:'definitief'},2024:{ib:53576,zvw:3810,winst:120328,t:'voorlopig'},2025:{ib:66088,zvw:3990,winst:142574,t:'voorlopig'}};
+var COSTCATS=['Inkoopkosten / Kostprijs omzet','Afschrijvingen','Auto- en transportkosten','Leasekosten auto (Ayvens)','Huisvestingskosten','Onderhoudskosten (overig)','Verkoopkosten','Andere kosten (algemene & kantoorkosten)','Bankkosten','Boekhouder en advieskosten','Verzekering: zakelijk (bedrijfskosten)','Verzekering: auto en motor (zakelijk)','Belasting: wegenbelasting (geen btw)'];
+$('taxRes').value=state.tax.res;$('taxZA').value=state.tax.za;$('taxMkb').value=state.tax.mkb;$('taxCosts').checked=state.tax.costs;$('taxAuto').checked=state.tax.auto;$('taxZvw').checked=state.tax.zvw;$('taxBijt').value=state.tax.bijt;
+[['taxRes','res'],['taxZA','za'],['taxMkb','mkb'],['taxBijt','bijt']].forEach(function(p){$(p[0]).onchange=function(){var v=parseFloat(this.value);if(!isNaN(v)&&v>=0){state.tax[p[1]]=v;save();renderKpi();}};});
+[['taxCosts','costs'],['taxAuto','auto'],['taxZvw','zvw']].forEach(function(p){$(p[0]).onchange=function(){state.tax[p[1]]=this.checked;save();renderKpi();};});
+function werkbaar(upto){var y=+upto.slice(0,4),d=new Date(y,0,1),end=new Date(upto+'T00:00:00'),n=0;while(d<=end){var dow=d.getDay(),ds=isoD(d);if(dow>0&&dow<6&&!isHol(ds)&&ds!==y+'-12-31')n+=8;d.setDate(d.getDate()+1);}return n;}
+function taxCalc(w){
+  var za=Math.min(Math.max(w,0),state.tax.za),after=Math.max(w-za,0),bel=Math.max(after-after*state.tax.mkb/100,0);
+  var t=Math.min(bel,38883)*0.3575+Math.max(Math.min(bel,78426)-38883,0)*0.3756+Math.max(bel-78426,0)*0.495;
+  var ahk=bel<=29736?3115:bel<78426?Math.max(0,3115-0.06398*(bel-29736)):0;
+  var ai=after,ak=ai<=0?0:ai<11965?0.08324*ai:ai<25845?996+0.31009*(ai-11965):ai<45593?5300+412*(ai-25845)/19748:Math.max(0,5712-0.0651*(ai-45593));
+  return Math.max(0,t-ahk-ak);
+}
+var kpiY=new Date().getFullYear();
+(function(){var s=$('kpiYear'),h='';for(var y=2020;y<=2050;y++)h+='<option>'+y+'</option>';s.innerHTML=h;s.value=kpiY;s.onchange=function(){kpiY=+s.value;renderKpi();};})();
+function renderKpi(){
+  var now=new Date(),real=isoD(now),cy=real.slice(0,4),yr=''+kpiY,fut=yr>cy,today=fut?'0000-00-00':(yr<cy?yr+'-12-31':real),gew=0,rev=0,cost=0;
+  state.hours.forEach(function(h){if(h.date.slice(0,4)===yr&&h.date<=today){gew+=h.hours;rev+=h.hours*h.rate;}});
+  if(state.tax.costs)state.bank.forEach(function(t){if(t.date.slice(0,4)===yr&&t.date<=today&&COSTCATS.indexOf(t.cat)>-1&&(state.tax.auto||(t.cat!=='Auto- en transportkosten'&&t.cat!=='Leasekosten auto (Ayvens)'&&t.cat!=='Verzekering: auto en motor (zakelijk)'&&t.cat!=='Belasting: wegenbelasting (geen btw)')))cost-=t.amount;});
+  var wy=werkbaar(yr+'-12-31'),wk=fut?wy:werkbaar(today),frac=fut?0:(yr<cy?1:Math.min(1,(new Date(real)-new Date(yr+'-01-01'))/864e5/365)),bijt=(state.tax.bijt||0)*frac,w=rev-cost+bijt,tx=taxCalc(w),zp=ZVW[yr]||ZVW[2026],zv=state.tax.zvw?Math.min(Math.max(w,0),zp[1])*zp[0]/100:0,res=rev*state.tax.res/100,d=res-tx-zv,aa=AANSL[yr];
+  $('kpiTill').textContent=fut?'':(yr<cy?'volledig jaar':'tot nu');
+  $('tvU').textContent=num(gew)+' / '+num(wk);$('tvUs').textContent=(wk?Math.round(gew/wk*100):0)+'% van werkbaar';
+  $('tvT').textContent=wholeEur(res);$('tvTs').textContent='reservering '+num(state.tax.res)+'% van omzet';$('tvTs').className='';
+  $('kGew').textContent=num(gew)+' uur';$('kWerk').textContent=num(wk);
+  $('kGewBar').style.width=Math.min(100,wk?gew/wk*100:0)+'%';
+  $('kYrU').textContent=$('kYrT').textContent=$('kYrO').textContent='in '+yr;
+  var om={};state.hours.forEach(function(h){if(h.date.slice(0,4)===yr&&h.date<=today){var m=h.date.slice(0,7),o=om[m]=om[m]||{hrs:0,by:{}};o.hrs+=h.hours;var c=o.by[h.clientId]=o.by[h.clientId]||{};c[h.rate]=(c[h.rate]||0)+h.hours;}});
+  var mk=Object.keys(om).sort(),tS=0,tB=0,tH=0,rowsO=mk.map(function(m){var o=om[m],s=0,b=0;Object.keys(o.by).forEach(function(id){var q=0;Object.keys(o.by[id]).forEach(function(r){q+=Math.round(o.by[id][r]*parseFloat(r)*100)/100;});s+=q;b+=Math.round(q*21)/100;});tS+=s;tB+=b;tH+=o.hrs;return '<tr><td>'+cap(monthLabel(m))+'</td><td class="n">'+num(o.hrs)+'</td><td class="n">'+eur(s)+'</td><td class="n">'+eur(b)+'</td><td class="n">'+eur(s+b)+'</td></tr>';});
+  $('tvO').textContent=wholeEur(tS);$('tvOs').textContent='excl. btw';
+  $('tvB').textContent=wholeEur(tB);$('tvBs').textContent='btw op je facturen';
+  $('omzetT').innerHTML=rowsO.length?'<thead><tr><th>Maand</th><th class="n">Uren</th><th class="n">Omzet excl. btw</th><th class="n">Btw 21%</th><th class="n">Totaal</th></tr></thead><tbody>'+rowsO.join('')+'</tbody><tfoot><tr><td>Totaal</td><td class="n">'+num(tH)+'</td><td class="n">'+eur(tS)+'</td><td class="n">'+eur(tB)+'</td><td class="n">'+eur(tS+tB)+'</td></tr></tfoot>':'<tr><td class="empty">Nog geen uren in '+yr+'.</td></tr>';
+  $('omzetNote').textContent='Gebaseerd op je geregistreerde uren × tarief, per opdrachtgever per maand, zoals op je facturen. De btw is het bedrag dat je over je omzet in rekening brengt, vóór aftrek van btw op je kosten (voorbelasting).';
+  $('kGewNote').textContent=(fut?'Het jaar '+yr+' is nog niet begonnen, dus er zijn nog geen uren gewerkt.':(wk?Math.round(gew/wk*100):0)+'% van de werkbare uren '+(yr<cy?'in '+yr:'tot en met vandaag')+'.')+' Hele jaar '+yr+': '+num(wy)+' werkbare uur (8 uur per werkdag, zonder feestdagen en 31 december).';
+  $('aanslT').innerHTML='<thead><tr><th>Jaar</th><th>Soort</th><th class="n">Winst</th><th class="n">IB + PVV</th><th class="n">Zvw</th><th class="n">Totaal</th></tr></thead><tbody>'+Object.keys(AANSL).map(function(k){var a=AANSL[k];return '<tr><td>'+k+'</td><td>'+a.t+'</td><td class="n">'+(a.winst?eur(a.winst):'–')+'</td><td class="n">'+eur(a.ib)+'</td><td class="n">'+eur(a.zvw)+'</td><td class="n">'+eur(a.ib+a.zvw)+'</td></tr>';}).join('')+'</tbody>';
+  $('kResLbl').textContent='Reservering ('+num(state.tax.res)+'% van omzet)';
+  $('kRes').textContent=eur(res);$('kTax').textContent=eur(tx+zv);
+  $('kDiff').innerHTML=d>=0?'<span class="ok">Overschot '+eur(d)+'</span>':'<span class="bad">Tekort '+eur(-d)+'</span>';
+  $('kBasis').textContent=(fut?'Nog niets ingevoerd voor '+yr:(yr<cy?'Over '+yr:'Tot en met vandaag'))+': omzet '+eur(rev)+' − kosten '+eur(cost)+' + bijtelling '+eur(bijt)+' = winst '+eur(w)+'. Zvw ('+num(zp[0])+'%, max '+eur(zp[1])+'): '+eur(zv)+(aa?' · Opgelegd '+yr+' ('+aa.t+'): IB en premie volksverzekeringen '+eur(aa.ib)+', Zvw '+eur(aa.zvw)+'.':'.');
+}
+var AG=[
+ {t:'Situatie',f:[['partner','chk','Ik heb een fiscaal partner','Bepaalt o.a. het heffingsvrij vermogen en de schuldendrempel in box 3.']]},
+ {t:'Winst uit onderneming (box 1)',f:[
+  ['uren','auto','Gewerkte uren in het jaar','Uit je urenregistratie.'],
+  ['uren_ov','num','Overige uren voor je bedrijf','Acquisitie, administratie, opleiding. Telt mee voor het urencriterium.'],
+  ['uren_tot','auto','Totaal uren','Urencriterium: minimaal 1.225 uur.'],
+  ['omzet','auto','Omzet (excl. btw)','Uren maal tarief.'],
+  ['k_inkoop','auto','Inkoopkosten / kostprijs omzet','Uit de bankcategorie.'],
+  ['k_auto','auto','Auto- en transportkosten','Inclusief Verzekering: auto en motor (zakelijk) en Belasting: wegenbelasting (geen btw). Bij een privéauto met kilometervergoeding gelden andere regels.'],
+  ['k_huis','auto','Huisvestingskosten'],
+  ['k_onder','auto','Onderhoudskosten (overig)'],
+  ['k_verkoop','auto','Verkoopkosten'],
+  ['k_andere','auto','Andere kosten (algemene en kantoorkosten)','Bankbedragen zijn inclusief btw. Inclusief Bankkosten, Boekhouder en advieskosten en Verzekering: zakelijk.'],
+  ['afschr','num','Afschrijvingen','Alleen bedrijfsmiddelen vanaf € 450.'],
+  ['invest','auto','Investeringen in bedrijfsmiddelen','Voor de investeringsaftrek. Uit de bankcategorie Investeringen.'],
+  ['winst','auto','Winst vóór ondernemersaftrek'],
+  ['za','auto','Zelfstandigenaftrek','Alleen als je aan het urencriterium voldoet.'],
+  ['starter','num','Startersaftrek','Alleen invullen als dat voor jou geldt.'],
+  ['mkb','auto','MKB-winstvrijstelling'],
+  ['winst_b','auto','Winst na ondernemersaftrek en MKB-vrijstelling']]},
+ {t:'Loon uit dienstbetrekking (partner)',f:[['loon_p','num','Bruto loon','Staat meestal al vooraf ingevuld.'],['lh_p','num','Ingehouden loonheffing']]},
+ {t:'Eigen woning',f:[['woz','num','WOZ-waarde'],['hyp_schuld','num','Hypotheekschuld op 1 januari'],['hyp_rente','num','Betaalde hypotheekrente'],['ewf','auto','Eigenwoningforfait','Berekend met 0,35% voor WOZ-waarden tussen € 75.000 en € 1.330.000.'],['ew_saldo','auto','Saldo eigen woning','Forfait min rente. Negatief betekent aftrek.']]},
+ {t:'Persoonsgebonden aftrek',f:[['aov','auto','Premie arbeidsongeschiktheidsverzekering (AOV)','Uit de bankcategorie Verzekering: AOV. Controleer of dit de premie over het jaar is.'],['zorg','num','Aftrekbare zorgkosten'],['giften','num','Giften'],['lijfrente','num','Premies lijfrente en pensioen']]},
+ {t:'Box 3: sparen en beleggen (peildatum 1 januari)',f:[['bank','num','Bank- en spaartegoeden'],['reg_bel','auto','Beleggingen (uit het scherm Beleggingen)','Waarde op 1 januari.'],['reg_cry','auto','Crypto (uit het scherm Crypto)','Waarde op 1 januari.'],['beleg','num','Overige beleggingen (extra, buiten de schermen)'],['onroerend','num','Overige onroerende zaken','Niet het verhuurhuis; dat komt uit het scherm Verhuurhuis.'],['schuld','num','Overige schulden','Niet de hypotheek van je eigen woning en niet die van het verhuurhuis.'],['huur','num','Overige huurinkomsten in het jaar','Alleen als je naast het verhuurhuis nog huur ontvangt.'],['vh_waarde','auto','Verhuurhuis: waarde','Uit het scherm Verhuurhuis.'],['vh_hyp','auto','Verhuurhuis: hypotheekschuld','Uit het scherm Verhuurhuis.'],['vh_huur','auto','Verhuurhuis: huurinkomsten in het jaar','Uit het scherm Verhuurhuis.'],['vh_rente','auto','Verhuurhuis: betaalde hypotheekrente','Uit het scherm Verhuurhuis.'],['rente_ontv','num','Ontvangen rente op spaargeld','Voor de vergelijking met werkelijk rendement.'],['divid','num','Ontvangen dividend','Voor de vergelijking met werkelijk rendement.'],['koers','num','Koersresultaat beleggingen in het jaar','Waardestijging of -daling, ook van niet verkochte beleggingen.'],['b3_grond','auto','Rendementsgrondslag','Na schuldendrempel (€ 3.800, met partner € 7.600).'],['b3_sp','auto','Grondslag sparen en beleggen','Na heffingsvrij vermogen (€ 59.357, met partner € 118.714).']]},
+ {t:'Voorlopige aanslagen en indicatie',f:[['vl','auto','Betaald aan voorlopige aanslag IB en Zvw','Uit de bankcategorie.'],['tax','auto','Indicatie verschuldigde IB over je ondernemingswinst','Zonder Zvw, partner en eigen woning.']]}
+];
+function wholeEur(x){return new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(Math.round(x));}
+function agYears(){var s={};s[new Date().getFullYear()]=1;state.hours.forEach(function(h){s[h.date.slice(0,4)]=1;});state.bank.forEach(function(t){s[t.date.slice(0,4)]=1;});return Object.keys(s).sort().reverse();}
+function agData(){var y=$('agYear').value;state.ag=state.ag||{};state.ag[y]=state.ag[y]||{};return state.ag[y];}
+function agVals(y){
+  var d=(state.ag&&state.ag[y])||{},v={},n=function(k){return parseFloat(d[k])||0;};
+  v.uren=0;v.omzet=0;
+  state.hours.forEach(function(h){if(h.date.slice(0,4)===y){v.uren+=h.hours;v.omzet+=h.hours*h.rate;}});
+  function bs(c){var s=0;state.bank.forEach(function(t){if(t.date.slice(0,4)===y&&t.cat===c)s-=t.amount;});return s;}
+  v.uren_tot=v.uren+n('uren_ov');
+  var ks={k_inkoop:'Inkoopkosten / Kostprijs omzet',k_auto:'Auto- en transportkosten',k_huis:'Huisvestingskosten',k_onder:'Onderhoudskosten (overig)',k_verkoop:'Verkoopkosten',k_andere:'Andere kosten (algemene & kantoorkosten)'},kt=0;
+  Object.keys(ks).forEach(function(k){v[k]=bs(ks[k]);kt+=v[k];});
+  var bv=bs('Bankkosten')+bs('Boekhouder en advieskosten')+bs('Verzekering: zakelijk (bedrijfskosten)'),bva=bs('Verzekering: auto en motor (zakelijk)')+bs('Belasting: wegenbelasting (geen btw)')+bs('Leasekosten auto (Ayvens)');v.k_andere+=bv;v.k_auto+=bva;kt+=bv+bva;v.aov=bs('Verzekering: AOV (persoonlijke aftrek)');
+  v.invest=bs('Investeringen');
+  v.winst=v.omzet-kt-n('afschr')+(bs('Leasekosten auto (Ayvens)')>0?(state.tax.bijt||0):0);
+  v.za=v.uren_tot>=1225?Math.min(Math.max(v.winst,0),state.tax.za):0;
+  v.mkb=Math.max(v.winst-v.za-n('starter'),0)*state.tax.mkb/100;
+  v.winst_b=v.winst-v.za-n('starter')-v.mkb;
+  var woz=n('woz');v.ewf=!woz?0:(woz>=75000&&woz<=1330000?woz*0.0035:NaN);v.ew_saldo=isNaN(v.ewf)?NaN:v.ewf-n('hyp_rente');
+  var vv=vhYear(y);v.vh_waarde=vv.waarde;v.vh_hyp=vv.hyp;v.vh_huur=vv.huur;v.vh_rente=vv.rente;
+  var sch=Math.max(0,n('schuld')+vv.hyp-(d.partner?7600:3800));
+  v.reg_bel=regTot('bel',y);v.reg_cry=regTot('cry',y);v.b3_grond=Math.max(0,n('bank')+n('beleg')+v.reg_bel+v.reg_cry+n('onroerend')+vv.waarde-sch);v.b3_sp=Math.max(0,v.b3_grond-(d.partner?118714:59357));
+  v.vl=bs('Belasting: voorlopige aanslag IB en Zvw');
+  var bel=Math.max(v.winst_b,0),ai=Math.max(v.winst-v.za-n('starter'),0);
+  v.tax=Math.max(0,Math.min(bel,38883)*0.3575+Math.max(Math.min(bel,78426)-38883,0)*0.3756+Math.max(bel-78426,0)*0.495-(bel<=29736?3115:bel<78426?Math.max(0,3115-0.06398*(bel-29736)):0)-(ai<=0?0:ai<11965?0.08324*ai:ai<25845?996+0.31009*(ai-11965):ai<45593?5300+412*(ai-25845)/19748:Math.max(0,5712-0.0651*(ai-45593))));
+  return v;
+}
+function updAg(){
+  var v=agVals($('agYear').value);
+  Object.keys(v).forEach(function(k){var el=$('ag_'+k);if(!el)return;el.dataset.val=v[k];el.textContent=isNaN(v[k])?'zie aangifte':(k==='uren'||k==='uren_tot'?num(v[k])+' uur':wholeEur(v[k]));});
+}
+function renderAg(){
+  var sel=$('agYear'),cur=sel.value,ys=agYears();
+  sel.innerHTML=ys.map(function(y){return '<option>'+y+'</option>';}).join('');
+  sel.value=ys.indexOf(cur)>-1?cur:''+new Date().getFullYear();
+  var d=agData();
+  $('agBody').innerHTML=AG.map(function(s){return '<h2 class="grp" style="margin-top:20px">'+s.t+'</h2>'+s.f.map(function(f){
+    var k=f[0],ty=f[1],inp=ty==='auto'?'<b id="ag_'+k+'">–</b>':ty==='num'?'<input type="number" step="1" data-ag="'+k+'" value="'+(d[k]!==undefined?d[k]:'')+'" aria-label="'+f[2]+'">':'<input type="checkbox" data-ag="'+k+'"'+(d[k]?' checked':'')+' aria-label="'+f[2]+'">';
+    return '<div class="agrow"><div class="agl"><span>'+f[2]+'</span>'+(f[3]?'<small>'+f[3]+'</small>':'')+'</div><div class="agv">'+inp+'</div><div class="agc">'+(ty==='chk'?'':'<button class="ghost" data-agc="'+k+'">Kopieer</button>')+'</div></div>';}).join('');}).join('');
+  updAg();
+}
+$('agYear').onchange=renderAg;
+document.addEventListener('change',function(e){
+  var t=e.target;if(!t.dataset||!t.dataset.ag)return;
+  var d=agData();d[t.dataset.ag]=t.type==='checkbox'?t.checked:(t.value===''?'':parseFloat(t.value));save();updAg();
+});
+document.addEventListener('click',function(e){
+  var t=e.target;if(!t.dataset||!t.dataset.agc)return;
+  var k=t.dataset.agc,el=$('ag_'+k),inp=document.querySelector('[data-ag="'+k+'"]'),raw=el?el.dataset.val:(inp?inp.value:''),txt=String(Math.round(parseFloat(raw)||0));
+  function done(){$('agMsg').textContent='Gekopieerd: '+txt;}
+  function fb(){var a=document.createElement('textarea');a.value=txt;document.body.appendChild(a);a.select();try{document.execCommand('copy');done();}catch(x){$('agMsg').textContent='Kopiëren lukt hier niet. Het bedrag is '+txt+'.';}document.body.removeChild(a);}
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(done,fb);else fb();
+});
+var MND=['Jan','Feb','Mrt','Apr','Mei','Jun','Jul','Aug','Sep','Okt','Nov','Dec'];
+state.reg=state.reg||{};state.reg.bel=state.reg.bel||{};state.reg.cry=state.reg.cry||{};
+var REGID={bel:'beleggingen',cry:'crypto'};
+function regTot(k,y){var s=0,o=state.reg[k]||{};Object.keys(o).forEach(function(id){s+=parseFloat((o[id].vals||{})[y])||0;});return s;}
+function renderReg(k){
+  var sel=$(k+'_y');
+  if(!sel.options.length){var h='';for(var y=2020;y<=2035;y++)h+='<option>'+y+'</option>';sel.innerHTML=h;sel.value=''+new Date().getFullYear();}
+  var y=sel.value,o=state.reg[k],ids=Object.keys(o).sort(function(a,b){return (o[a].name||'').localeCompare(o[b].name||'','nl');});
+  $(k+'_t').innerHTML=ids.length?'<thead><tr><th>Naam</th><th>Platform</th><th class="n">Waarde op 1 jan '+y+' (€)</th><th></th></tr></thead><tbody>'+ids.map(function(id){var r=o[id],v=(r.vals||{})[y];return '<tr><td>'+esc(r.name||'')+'</td><td>'+esc(r.place||'')+'</td><td class="n"><input type="number" step="0.01" data-rg="'+k+'|'+id+'" value="'+(v===undefined?'':v)+'" aria-label="Waarde van '+esc(r.name||'')+'" style="max-width:160px;text-align:right"></td><td><button class="ghost" data-rgdel="'+k+'|'+id+'" aria-label="Verwijderen">Verwijderen</button></td></tr>';}).join('')+'</tbody>':'<tr><td class="empty">Nog niets toegevoegd.</td></tr>';
+  $(k+'_tot').innerHTML='<div><span>Totaal op 1 januari '+y+'</span><b>'+eur(regTot(k,y))+'</b></div>';
+  $(k+'_note').textContent='Dit totaal telt mee in je aangifte, bij Box 3 voor '+y+'. Voor een andere peildatum kies je een ander jaar.';
+}
+['bel','cry'].forEach(function(k){
+  $(k+'_y').onchange=function(){renderReg(k);};
+  $(k+'_add').onclick=function(){
+    var n=$(k+'_n').value.trim();if(!n){$(k+'_n').focus();return;}
+    state.reg[k][uid()]={name:n,place:$(k+'_p').value.trim(),vals:{}};$(k+'_n').value='';$(k+'_p').value='';save();renderReg(k);
+  };
+});
+document.addEventListener('change',function(e){
+  var t=e.target;if(!t.dataset||!t.dataset.rg)return;
+  var a=t.dataset.rg.split('|'),k=a[0],r=state.reg[k]&&state.reg[k][a[1]];if(!r)return;
+  var y=$(k+'_y').value;r.vals=r.vals||{};
+  if(t.value==='')delete r.vals[y];else{var v=parseFloat(t.value);if(!isNaN(v))r.vals[y]=v;}
+  save();renderReg(k);
+});
+document.addEventListener('click',function(e){
+  var t=e.target;if(!t.dataset||!t.dataset.rgdel)return;
+  var a=t.dataset.rgdel.split('|'),r=state.reg[a[0]]&&state.reg[a[0]][a[1]];if(!r)return;
+  if(confirm('"'+(r.name||'')+'" verwijderen? De ingevulde waarden voor alle jaren gaan verloren.')){delete state.reg[a[0]][a[1]];save();renderReg(a[0]);}
+});
+state.vh=state.vh||{};
+var VH_F=[['woz','WOZ-waarde','Waardepeildatum 1 januari van het voorgaande jaar.'],['waarde_b3','Waarde voor box 3, indien afwijkend','Alleen invullen als de waarde in box 3 niet gelijk is aan de WOZ-waarde, bijvoorbeeld door een korting voor verhuur.'],['hyp','Hypotheekschuld op 1 januari'],['rente','Betaalde hypotheekrente in het jaar','Jaarbedrag van je hypotheekverstrekker. Nodig om forfaitair en werkelijk rendement te vergelijken; bij het forfaitaire rendement is rente niet aftrekbaar.']];
+var VH_K=[['k_onderhoud','Onderhoud en reparaties'],['k_verz','Verzekering'],['k_heff','Gemeentelijke heffingen'],['k_beheer','Beheer en administratie'],['k_overig','Overige kosten']];
+var VH_O=[['vh_huur','Bruto huurinkomsten'],['vh_kosten','Kosten (zonder hypotheekrente)'],['vh_netto','Netto huur'],['vh_rente','Betaalde hypotheekrente'],['vh_res','Resultaat na kosten en rente'],['vh_waarde','Waarde voor box 3'],['vh_hyp','Hypotheekschuld'],['vh_ev','Eigen vermogen in het huis'],['vh_bruto','Brutorendement op de waarde'],['vh_rev','Rendement op eigen vermogen','Na kosten en rente.'],['vh_wv','Waardeverandering ten opzichte van vorig jaar','Verschil in WOZ-waarde. Vul ook het vorige jaar in.'],['vh_wr1','Werkelijk rendement, zonder kostenaftrek','Huur plus waardeverandering min rente.'],['vh_wr2','Werkelijk rendement, met kostenaftrek','Voor 2026 niet van toepassing: in de tegenbewijsregeling zijn kosten niet aftrekbaar. Dit kan later veranderen.']];
+function vhYear(y){var d=(state.vh&&state.vh[y])||{},f=function(k){return parseFloat(d[k])||0;},h=(d.huur||[]).reduce(function(a,x){return a+(parseFloat(x)||0);},0);return{woz:f('woz'),waarde:f('waarde_b3')||f('woz'),hyp:f('hyp'),rente:f('rente'),huur:h,kosten:f('k_onderhoud')+f('k_verz')+f('k_heff')+f('k_beheer')+f('k_overig')};}
+function vhData(){var y=$('vhYear').value;state.vh[y]=state.vh[y]||{};return state.vh[y];}
+function pct(x){return isFinite(x)?(x*100).toFixed(1).replace('.',',')+'%':'–';}
+function updVh(){
+  var y=$('vhYear').value,a=vhYear(y),p=vhYear(''+(+y-1)),ev=a.waarde-a.hyp,wv=p.woz&&a.woz?a.woz-p.woz:0,res=a.huur-a.kosten-a.rente;
+  var o={vh_huur:a.huur,vh_kosten:a.kosten,vh_netto:a.huur-a.kosten,vh_rente:a.rente,vh_res:res,vh_waarde:a.waarde,vh_hyp:a.hyp,vh_ev:ev,vh_wv:wv,vh_wr1:a.huur-a.rente+wv,vh_wr2:a.huur-a.rente+wv-a.kosten};
+  Object.keys(o).forEach(function(k){$(k).textContent=wholeEur(o[k]);});
+  $('vh_bruto').textContent=a.waarde?pct(a.huur/a.waarde):'–';
+  $('vh_rev').textContent=ev>0?pct(res/ev):'–';
+}
+var WH_F=[['woz','WOZ-waarde','Waardepeildatum 1 januari van het voorgaande jaar.'],['hyp_schuld','Hypotheekschuld op 1 januari'],['hyp_rente','Betaalde hypotheekrente in het jaar','Jaarbedrag van je hypotheekverstrekker.']];
+var WH_C=[['Belasting: gemeentelijke heffingen eigen woning (OZB, riool, afval)','Gemeentelijke heffingen (OZB, riool, afval)'],['Belasting: waterschapsbelasting','Waterschapsbelasting'],['Verzekering: eigen woning (niet aftrekbaar)','Verzekeringen woonhuis'],['Eigen woning','Overige uitgaven eigen woning']];
+function whAg(){var y=$('whYear').value;state.ag=state.ag||{};state.ag[y]=state.ag[y]||{};return state.ag[y];}
+function updWh(){
+  var y=$('whYear').value,v=agVals(y),tot=0;
+  WH_C.forEach(function(c,i){var s=0;state.bank.forEach(function(t){if(t.date.slice(0,4)===y&&t.cat===c[0])s-=t.amount;});tot+=s;$('whc'+i).textContent=wholeEur(s);});
+  $('wh_tot').textContent=wholeEur(tot);
+  $('wh_ewf').textContent=isNaN(v.ewf)?'n.v.t.':wholeEur(v.ewf);
+  $('wh_saldo').textContent=isNaN(v.ew_saldo)?'n.v.t.':wholeEur(v.ew_saldo);
+}
+function renderWh(){
+  var sel=$('whYear'),cur=sel.value,ys=agYears();
+  sel.innerHTML=ys.map(function(y){return '<option>'+y+'</option>';}).join('');
+  sel.value=ys.indexOf(cur)>-1?cur:''+new Date().getFullYear();
+  var d=whAg();
+  function row(f){return '<div class="agrow"><div class="agl"><span>'+f[1]+'</span>'+(f[2]?'<small>'+f[2]+'</small>':'')+'</div><div class="agv"><input type="number" step="1" data-wh="'+f[0]+'" value="'+(d[f[0]]!==undefined?d[f[0]]:'')+'" aria-label="'+f[1]+'"></div><div></div></div>';}
+  function out(id,l,sm){return '<div class="agrow"><div class="agl"><span>'+l+'</span>'+(sm?'<small>'+sm+'</small>':'')+'</div><div class="agv"><b id="'+id+'">–</b></div><div></div></div>';}
+  $('whBody').innerHTML='<h2 class="grp" style="margin-top:16px">Gegevens van het huis</h2>'+WH_F.map(row).join('')
+   +'<h2 class="grp" style="margin-top:20px">Kosten uit je bank in dit jaar</h2>'+WH_C.map(function(c,i){return out('whc'+i,c[1]);}).join('')+out('wh_tot','Totaal kosten','Alleen ter info: de meeste woonkosten zijn niet aftrekbaar.')
+   +'<h2 class="grp" style="margin-top:20px">Fiscaal overzicht</h2>'+out('wh_ewf','Eigenwoningforfait','0,35% voor WOZ-waarden tussen € 75.000 en € 1.330.000.')+out('wh_saldo','Saldo eigen woning','Forfait min rente. Negatief betekent aftrek.');
+  updWh();
+}
+$('whYear').onchange=renderWh;
+document.addEventListener('change',function(e){var t=e.target;if(!t.dataset||t.dataset.wh===undefined)return;whAg()[t.dataset.wh]=t.value===''?'':parseFloat(t.value);save();updWh();});
+function renderVh(){
+  var sel=$('vhYear'),cur=sel.value,ys=agYears();
+  sel.innerHTML=ys.map(function(y){return '<option>'+y+'</option>';}).join('');
+  sel.value=ys.indexOf(cur)>-1?cur:''+new Date().getFullYear();
+  var d=vhData();
+  function row(f,att){return '<div class="agrow"><div class="agl"><span>'+f[1]+'</span>'+(f[2]?'<small>'+f[2]+'</small>':'')+'</div><div class="agv"><input type="number" step="1" '+att+'="'+f[0]+'" value="'+(d[f[0]]!==undefined?d[f[0]]:'')+'" aria-label="'+f[1]+'"></div><div></div></div>';}
+  $('vhBody').innerHTML='<h2 class="grp" style="margin-top:16px">Gegevens van het huis</h2>'+VH_F.map(function(f){return row(f,'data-vh');}).join('')
+   +'<h2 class="grp" style="margin-top:20px">Huur per maand</h2><div class="grid">'+MND.map(function(m,i){return '<label>'+m+'<input type="number" step="1" data-vhm="'+i+'" value="'+(d.huur&&d.huur[i]!==undefined?d.huur[i]:'')+'"></label>';}).join('')+'</div>'
+   +'<h2 class="grp" style="margin-top:20px">Kosten in het jaar</h2>'+VH_K.map(function(f){return row(f,'data-vh');}).join('')
+   +'<h2 class="grp" style="margin-top:20px">Overzicht</h2>'+VH_O.map(function(f){return '<div class="agrow"><div class="agl"><span>'+f[1]+'</span>'+(f[2]?'<small>'+f[2]+'</small>':'')+'</div><div class="agv"><b id="'+f[0]+'">–</b></div><div></div></div>';}).join('');
+  updVh();
+}
+$('vhYear').onchange=renderVh;
+document.addEventListener('change',function(e){
+  var t=e.target;if(!t.dataset||(t.dataset.vh===undefined&&t.dataset.vhm===undefined))return;
+  var d=vhData(),v=t.value===''?'':parseFloat(t.value);
+  if(t.dataset.vhm!==undefined){d.huur=d.huur||[];for(var i=0;i<12;i++)if(d.huur[i]===undefined)d.huur[i]='';d.huur[+t.dataset.vhm]=v;}
+  else d[t.dataset.vh]=v;
+  save();updVh();
+});
+function deep(a,b,rn){
+  if(Array.isArray(b)){a=Array.isArray(a)?a:[];for(var i=0;i<b.length;i++){var av=a[i],bv=b[i];if(av===undefined||av===''||av===null)a[i]=bv;else if(rn&&bv!==undefined&&bv!==''&&bv!==null)a[i]=bv;}return a;}
+  if(b&&typeof b==='object'){a=(a&&typeof a==='object'&&!Array.isArray(a))?a:{};Object.keys(b).forEach(function(k){if(typeof b[k]==='object'&&b[k]!==null)a[k]=deep(a[k],b[k],rn);else if(!(k in a)||a[k]===''||(rn&&b[k]!==''))a[k]=b[k];});return a;}
+  return rn?b:a;
+}
+function mergeById(a,b,kf,rn,cnt,c){
+  a=a||[];var idx={};a.forEach(function(x,i){idx[kf(x)]=i;});
+  (b||[]).forEach(function(x){var k=kf(x);if(idx[k]===undefined){idx[k]=a.length;a.push(x);if(c)cnt[c]++;}else if(rn)a[idx[k]]=x;});
+  return a;
+}
+function mergeState(rem,rn){
+  var loc=JSON.parse(JSON.stringify(state)),r=JSON.parse(JSON.stringify(rem)),cnt={uren:0,bank:0,klanten:0};
+  loc.clients=mergeById(loc.clients,r.clients,function(x){return x.id;},rn,cnt,'klanten');
+  loc.bank=mergeById(loc.bank,r.bank,function(x){return x.key;},rn,cnt,'bank');
+  loc.rules=mergeById(loc.rules,r.rules,function(x){return x.kw;},rn,cnt,null);
+  var lg={},rg={};
+  loc.hours.forEach(function(h){(lg[h.date+'|'+h.clientId]=lg[h.date+'|'+h.clientId]||[]).push(h);});
+  (r.hours||[]).forEach(function(h){(rg[h.date+'|'+h.clientId]=rg[h.date+'|'+h.clientId]||[]).push(h);});
+  Object.keys(rg).forEach(function(k){
+    if(!lg[k]){lg[k]=rg[k];cnt.uren+=rg[k].length;}else if(rn)lg[k]=rg[k];
+  });
+  loc.hours=[];Object.keys(lg).forEach(function(k){loc.hours=loc.hours.concat(lg[k]);});
+  ['stdWeek','tax','ag','vh','reg','codes','company'].forEach(function(k){if(r[k]!==undefined)loc[k]=deep(loc[k]===undefined?(Array.isArray(r[k])?[]:{}):loc[k],r[k],rn);});
+  if(r.invSubject&&(rn||!loc.invSubject))loc.invSubject=r.invSubject;
+  return{out:loc,cnt:cnt};
+}
+async function doBackup(el){
+  var iso=new Date().toISOString(),pack={app:'administratie',versie:1,datum:iso,state:state};
+  var ok=await saveFile('administratie-backup-'+iso.slice(0,10)+'.json',JSON.stringify(pack),el);
+  if(ok){state.lastBackup=iso;save();}
+  return ok;
+}
+var syncUndo=null;
+function updSync(){$('syncMsg').textContent=state.lastBackup?'Laatste back-up: '+bkDate(state.lastBackup):'Nog geen back-up gemaakt';}
+$('syncBtn').onclick=function(){$('syncFile').value='';$('syncMsg').textContent='Kies \u2018Bestand kiezen\u2019 en open daarna OneDrive onder Locaties.';$('syncFile').click();};
+$('syncSave').onclick=async function(){
+  var ok=await doBackup($('syncMsg'));
+  if(ok)$('syncMsg').textContent='Back-up opgeslagen. Zet het bestand in je OneDrive-map.';
+};
+$('syncUndo').onclick=function(){
+  if(!syncUndo)return;
+  Object.keys(state).forEach(function(k){delete state[k];});Object.assign(state,JSON.parse(syncUndo));save();syncUndo=null;$('syncUndo').hidden=true;renderAll();route();
+  $('syncMsg').textContent='Teruggezet naar de situatie van vóór het inladen.';
+};
+$('syncFile').onchange=function(){
+  var f=this.files[0];if(!f)return;
+  var rd=new FileReader();
+  rd.onload=async function(){
+    var o;
+    try{o=JSON.parse(rd.result);if(!o||o.app!=='administratie'||!o.state||!Array.isArray(o.state.hours)||!Array.isArray(o.state.clients))throw 0;}
+    catch(e){$('syncMsg').textContent='Dit bestand is geen geldige back-up van deze app.';return;}
+    var rn=(o.state.modified||o.datum||'')>(state.modified||''),prev=JSON.stringify(state),res=mergeState(o.state,rn);
+    Object.keys(state).forEach(function(k){delete state[k];});Object.assign(state,res.out);save();
+    syncUndo=prev;$('syncUndo').hidden=false;renderAll();route();
+    var sum='Toegevoegd: '+res.cnt.uren+' urenregels, '+res.cnt.bank+' transacties, '+res.cnt.klanten+' opdrachtgevers. '+(rn?'Het bestand was nieuwer: bij verschillen is het bestand gevolgd. ':'Je gegevens hier waren nieuwer: bij verschillen zijn die behouden. ');
+    $('syncMsg').textContent=sum;
+    var ok=await doBackup($('syncMsg'));
+    if(ok)$('syncMsg').textContent=sum+'Nieuwe back-up opgeslagen: zet die in OneDrive.';
+  };
+  rd.readAsText(f);
+};
+updSync();
+async function saveFile(name,text,el){
+  function say(t){el.textContent=t;}
+  var dl=null;
+  try{dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null;}catch(e){dl=null;}
+  if(!dl){say('Opslaan lukt hier niet. Open de app in een browser op je computer.');return false;}
+  try{await dl.save({filename:name,data:text});return true;}
+  catch(e){var c=e&&e.code;say(c==='declined'?'Opslaan geannuleerd.':c==='host_unavailable'?'Opslaan lukt in deze app niet. Open de app in een browser.':'Opslaan is niet gelukt.');return false;}
+}
+function bkDate(iso){return new Date(iso).toLocaleDateString('nl-NL',{day:'numeric',month:'long',year:'numeric'});}
+function renderBk(){
+  var el=$('hoBk'),lb=state.lastBackup;
+  if(!lb){el.innerHTML='<span class="bad">Nog geen back-up gemaakt</span>';return;}
+  var days=Math.floor((Date.now()-new Date(lb).getTime())/864e5);
+  el.innerHTML='Laatste back-up: '+bkDate(lb)+(days>30?' <span class="bad">(meer dan 30 dagen geleden)</span>':'');
+}
+function renderBkScreen(){
+  $('bkInfo').textContent=state.hours.length+' urenregels, '+state.bank.length+' banktransacties en '+state.clients.length+' opdrachtgevers. '+(state.lastBackup?'Laatste back-up: '+bkDate(state.lastBackup)+'.':'Nog geen back-up gemaakt.');
+}
+$('bkSave').onclick=async function(){
+  var iso=new Date().toISOString(),pack={app:'administratie',versie:1,datum:iso,state:state};
+  var ok=await saveFile('administratie-backup-'+iso.slice(0,10)+'.json',JSON.stringify(pack),$('bkMsg'));
+  if(ok){state.lastBackup=iso;save();$('bkMsg').textContent='Back-up opgeslagen. Zet het bestand nu in je OneDrive-map.';renderBkScreen();}
+};
+$('bkFile').onchange=function(){
+  var f=this.files[0];if(!f)return;
+  var rd=new FileReader();
+  rd.onload=function(){
+    var o;
+    try{o=JSON.parse(rd.result);if(!o||o.app!=='administratie'||!o.state||!Array.isArray(o.state.hours)||!Array.isArray(o.state.clients))throw 0;}
+    catch(e){$('bkPrev').textContent='Dit bestand is geen geldige back-up van deze app.';return;}
+    $('bkPrev').innerHTML=esc(f.name)+': '+o.state.hours.length+' urenregels, '+((o.state.bank||[]).length)+' banktransacties en '+o.state.clients.length+' opdrachtgevers, gemaakt op '+bkDate(o.datum)+'. Je huidige gegevens op dit apparaat ('+state.hours.length+' urenregels, '+state.bank.length+' banktransacties) worden vervangen.<div class="bar" style="margin-top:12px"><button id="bkApply">Gegevens vervangen</button></div>';
+    $('bkApply').onclick=function(){
+      Object.keys(state).forEach(function(k){delete state[k];});Object.assign(state,o.state);state.lastBackup=o.datum;save();
+      $('bkPrev').textContent='Gegevens vervangen. De pagina wordt opnieuw geladen.';setTimeout(function(){location.reload();},400);
+    };
+  };
+  rd.readAsText(f);
+};
+function renderHome(){renderKpi();renderBk();
+  var now=new Date(),today=isoD(now),ym=today.slice(0,7),yr=today.slice(0,4),hm=0,rm=0,ry=0,last='',pmD=new Date(now.getFullYear(),now.getMonth()-1,1),pm=isoD(pmD).slice(0,7),ph=0;
+  state.hours.forEach(function(h){var a=h.hours*h.rate;if(h.date.slice(0,7)===ym){hm+=h.hours;rm+=a;}if(h.date.slice(0,4)===yr)ry+=a;if(h.date<=today&&h.date>last)last=h.date;if(h.date.slice(0,7)===pm)ph+=h.hours;});
+  var mn=monthLabel(ym).split(' ')[0];
+  $('hoDate').textContent=cap(now.toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long',year:'numeric'}));
+  $('hoUren').textContent=last?'Laatst ingevuld: '+new Date(last+'T00:00:00').toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'}):'Nog geen uren ingevoerd';
+  $('hoFact').textContent=ph?'Vorige maand ('+monthLabel(pm).split(' ')[0]+'): '+num(ph)+' uur':'Geen uren in '+monthLabel(pm).split(' ')[0];
+  var nb=state.bank.length,nu=state.bank.filter(function(t){return !t.cat;}).length;
+  $('hoBank').innerHTML=!nb?'Nog geen transacties geïmporteerd':nu?'<span class="dot"></span>'+nu+' transacties zonder categorie':'✓ Alles ingedeeld';
+}
+function route(){var h=location.hash.slice(1),vs=['uren','facturen','bank','aangifte','verhuur','beleggingen','crypto','backup','binnenkort','uurkpi','omzetkpi','belastingkpi','woonhuis'],v=vs.indexOf(h)>-1?h:'home';$('home').hidden=v!=='home';vs.forEach(function(x){$(x).hidden=v!==x;});if(v==='facturen')initInv();if(v==='bank')renderBank();if(v==='home')renderHome();if(v==='uurkpi'||v==='omzetkpi'||v==='belastingkpi')renderKpi();if(v==='aangifte')renderAg();if(v==='verhuur')renderVh();if(v==='woonhuis')renderWh();if(v==='beleggingen')renderReg('bel');if(v==='crypto')renderReg('cry');if(v==='backup')renderBkScreen();window.scrollTo(0,0);}
+window.addEventListener("hashchange",route);
+route();
+renderAll();
+})();
+</script>
+<div id="txModal" hidden role="dialog" aria-modal="true" aria-labelledby="txTitle"><div class="box"><h2 id="txTitle" style="margin:0">Transactie</h2><dl id="txBody"></dl><button id="txClose">Sluiten</button></div></div>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
+</body>
+</html>
