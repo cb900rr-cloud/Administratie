@@ -173,7 +173,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 </style>
 </head>
 <body>
-<header id="sync"><div class="syncin"><button id="syncBtn">Gegevens inladen en opslaan</button><button class="ghost" id="syncSave">Alleen opslaan</button><button class="ghost" id="syncUndo" hidden>Ongedaan maken</button><span id="syncMsg" role="status"></span><input id="syncFile" type="file" accept=".json,application/json" hidden></div></header>
+<header id="sync"><div class="syncin"><button id="odBtn" hidden>Synchroniseren met OneDrive</button><button id="syncBtn">Gegevens inladen en opslaan</button><button class="ghost" id="syncSave">Alleen opslaan</button><button class="ghost" id="syncUndo" hidden>Ongedaan maken</button><span id="syncMsg" role="status"></span><input id="syncFile" type="file" accept=".json,application/json" hidden></div></header>
 <main id="home">
 <h1>Administratie</h1>
 <p class="sub" id="hoDate"></p>
@@ -443,6 +443,13 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <p class="empty" id="bkInfo"></p>
 <div class="bar" style="margin-top:12px"><button id="bkSave">Back-up opslaan</button><span id="bkMsg" class="empty" role="status"></span></div>
 <p class="empty">Het bestand krijgt een naam met de datum. Zet het daarna in je OneDrive-map, bijvoorbeeld via de Bestanden-app op je iPhone of via de OneDrive-map op je computer.</p>
+</section>
+<section id="odSec" hidden>
+<h2>Synchroniseren met OneDrive</h2>
+<p class="empty" style="margin-bottom:12px">De app bewaart je gegevens in de map Apps/Administratie in je OneDrive, in het bestand administratie.json. Op elk apparaat waar je inlogt, voeg je de wijzigingen samen. Verwijderde regels worden niet doorgegeven.</p>
+<label>Toepassings-ID (client) van je Microsoft-registratie<input id="odClient" type="text" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off" spellcheck="false"></label>
+<div class="bar" style="margin-top:12px"><button id="odConnect">Opslaan en verbinden</button><button class="ghost" id="odSyncNow">Nu synchroniseren</button><button class="ghost" id="odOut">Verbinding verbreken</button></div>
+<div id="odMsg" class="empty" style="margin-top:12px" role="status"></div>
 </section>
 <section>
 <h2>Back-up terugzetten of overzetten</h2>
@@ -1137,11 +1144,90 @@ $('syncFile').onchange=function(){
   rd.readAsText(f);
 };
 updSync();
+
+/* ---- OneDrive-synchronisatie (alleen buiten Claude, op eigen adres) ---- */
+var OD_AUTH='https://login.microsoftonline.com/consumers/oauth2/v2.0/',OD_SCOPE='Files.ReadWrite.AppFolder offline_access',OD_FILE='https://graph.microsoft.com/v1.0/me/drive/special/approot:/administratie.json:/content',odBusy=false;
+function odGet(k){try{return localStorage.getItem(k)||'';}catch(e){return '';}}
+function odSet(k,v){try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){}}
+function odRedirect(){return location.origin+location.pathname;}
+function odB64(buf){var s='',b=new Uint8Array(buf);for(var i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+function odRand(n){var a=new Uint8Array(n);crypto.getRandomValues(a);return odB64(a);}
+function odSay(t){$('odMsg').textContent=t;$('syncMsg').textContent=t;}
+async function odLogin(){
+  var id=odGet('od_client');if(!id){odSay('Vul eerst het Toepassings-ID in op het scherm Back-up en overzetten.');return;}
+  var ver=odRand(48),st=odRand(16),ch=odB64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ver)));
+  odSet('od_ver',ver);odSet('od_state',st);
+  location.href=OD_AUTH+'authorize?client_id='+encodeURIComponent(id)+'&response_type=code&redirect_uri='+encodeURIComponent(odRedirect())+'&response_mode=query&scope='+encodeURIComponent(OD_SCOPE)+'&code_challenge='+ch+'&code_challenge_method=S256&state='+st+'&prompt=select_account';
+}
+async function odTokenReq(body){
+  var r=await fetch(OD_AUTH+'token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(body).toString()});
+  var j=await r.json();if(!r.ok||!j.access_token)throw new Error(j.error_description||j.error||'inloggen mislukt');
+  odSet('od_at',j.access_token);odSet('od_exp',''+(Date.now()+(j.expires_in-120)*1000));if(j.refresh_token)odSet('od_rt',j.refresh_token);
+  return j.access_token;
+}
+async function odToken(){
+  if(odGet('od_at')&&Date.now()<+odGet('od_exp'))return odGet('od_at');
+  var rt=odGet('od_rt'),id=odGet('od_client');if(!rt||!id)return null;
+  try{return await odTokenReq({client_id:id,grant_type:'refresh_token',refresh_token:rt,scope:OD_SCOPE});}
+  catch(e){odSet('od_rt',null);odSet('od_at',null);return null;}
+}
+async function odCallback(){
+  var q=new URLSearchParams(location.search);if(!q.get('code')&&!q.get('error'))return false;
+  var back=location.pathname+'#home';
+  if(q.get('error')){history.replaceState(null,'',back);odSay('Inloggen is niet gelukt: '+(q.get('error_description')||q.get('error')));return false;}
+  if(q.get('state')!==odGet('od_state')){history.replaceState(null,'',back);odSay('Inloggen is niet gelukt (onverwachte terugkeer). Probeer opnieuw.');return false;}
+  history.replaceState(null,'',back);
+  try{await odTokenReq({client_id:odGet('od_client'),grant_type:'authorization_code',code:q.get('code'),redirect_uri:odRedirect(),code_verifier:odGet('od_ver'),scope:OD_SCOPE});}
+  catch(e){odSay('Inloggen is niet gelukt: '+e.message);return false;}
+  return true;
+}
+async function odSync(silent){
+  if(odBusy)return;odBusy=true;
+  try{
+    var tk=await odToken();
+    if(!tk){if(silent){odSay('Inloggen bij OneDrive is nodig. Tik op Synchroniseren met OneDrive.');return;}await odLogin();return;}
+    odSay('Synchroniseren met OneDrive…');
+    var r=await fetch(OD_FILE,{headers:{Authorization:'Bearer '+tk}}),sum='Nog geen bestand in OneDrive: het eerste is aangemaakt. ';
+    if(r.status===401){odSet('od_at',null);odSet('od_exp',null);throw new Error('Sessie verlopen, probeer opnieuw.');}
+    if(r.ok){
+      var o=JSON.parse(await r.text());
+      if(!o||o.app!=='administratie'||!o.state)throw new Error('Het bestand in OneDrive is geen geldige back-up.');
+      o.state.hours=o.state.hours||[];o.state.clients=o.state.clients||[];
+      var rn=(o.state.modified||o.datum||'')>(state.modified||''),res=mergeState(o.state,rn);
+      Object.keys(state).forEach(function(k){delete state[k];});Object.assign(state,res.out);save();renderAll();route();
+      sum='Samengevoegd met OneDrive: '+res.cnt.uren+' urenregels, '+res.cnt.bank+' transacties, '+res.cnt.klanten+' opdrachtgevers erbij. ';
+    }else if(r.status!==404)throw new Error('OneDrive gaf fout '+r.status);
+    var iso=new Date().toISOString();state.lastBackup=iso;state.lastSync=iso;save();
+    var pack={app:'administratie',versie:1,datum:iso,state:state};
+    var w=await fetch(OD_FILE,{method:'PUT',headers:{Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:JSON.stringify(pack)});
+    if(!w.ok)throw new Error('Opslaan in OneDrive mislukt (fout '+w.status+').');
+    odSet('od_last',''+Date.now());
+    odSay(sum+'Bijgewerkt in OneDrive om '+new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})+'.');
+  }catch(e){odSay('Synchroniseren is niet gelukt: '+(e&&e.message||e));}
+  finally{odBusy=false;}
+}
+function odInit(){
+  if(window.top!==window||location.protocol!=='https:')return;
+  $('odSec').hidden=false;$('odClient').value=odGet('od_client');
+  function sh(){$('odBtn').hidden=!odGet('od_client');}
+  sh();
+  $('odConnect').onclick=function(){var v=$('odClient').value.trim();if(!/^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(v)){$('odMsg').textContent='Dit lijkt geen geldig Toepassings-ID. Het bestaat uit 36 tekens met streepjes.';return;}odSet('od_client',v);sh();odLogin();};
+  $('odSyncNow').onclick=function(){odSync(false);};
+  $('odBtn').onclick=function(){odSync(false);};
+  $('odOut').onclick=function(){['od_at','od_exp','od_rt','od_last'].forEach(function(k){odSet(k,null);});$('odMsg').textContent='Verbinding verbroken. Je gegevens in OneDrive en op dit apparaat zijn niet gewijzigd.';};
+  odCallback().then(function(ok){if(ok)odSync(false);else if(odGet('od_client')&&odGet('od_rt'))setTimeout(function(){odSync(true);},800);});
+  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&odGet('od_rt')&&Date.now()-(+odGet('od_last')||0)>10*60*1000)odSync(true);});
+}
+odInit();
+
 async function saveFile(name,text,el){
   function say(t){el.textContent=t;}
   var dl=null;
   try{dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null;}catch(e){dl=null;}
-  if(!dl){say('Opslaan lukt hier niet. Open de app in een browser op je computer.');return false;}
+  if(!dl){
+    try{var bl=new Blob([text],{type:'application/json'}),u=URL.createObjectURL(bl),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove();},1500);return true;}
+    catch(e){say('Opslaan lukt hier niet. Open de app in een browser op je computer.');return false;}
+  }
   try{await dl.save({filename:name,data:text});return true;}
   catch(e){var c=e&&e.code;say(c==='declined'?'Opslaan geannuleerd.':c==='host_unavailable'?'Opslaan lukt in deze app niet. Open de app in een browser.':'Opslaan is niet gelukt.');return false;}
 }
