@@ -175,6 +175,17 @@ td.desc{max-width:320px;overflow:hidden;text-overflow:ellipsis}
 @keyframes spin{to{transform:rotate(360deg)}}
 #syncMsg{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);transform:translateX(-50%);max-width:min(560px,calc(100vw - 32px));padding:10px 14px;border-radius:10px;background:var(--ink);color:var(--bg);font-size:.88rem;line-height:1.35;box-shadow:0 4px 16px rgba(0,0,0,.25);z-index:40;opacity:0;pointer-events:none;transition:opacity .25s}
 #syncMsg.show{opacity:1}
+.pay{margin:0 0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:10px 14px}
+.pay h4{margin:0 0 6px;font-size:.95rem}
+.pay table{width:100%;border-collapse:collapse}
+.pay td{padding:6px 4px;border-top:1px solid var(--line)}
+.pay tr:first-child td{border-top:0}
+.pay td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;width:1%}
+.pay .cp{cursor:pointer;border-radius:6px}
+.pay .cp:hover{background:var(--bg)}
+.pay .cp.ok{background:#d9efdc;color:#17212e}
+.pay td.x{font-weight:600}
+.pay small{display:block;color:var(--muted);margin-top:6px}
 @media print{#sync,body::before{display:none!important}}
 </style>
 </head>
@@ -307,6 +318,7 @@ td.desc{max-width:320px;overflow:hidden;text-overflow:ellipsis}
 <section>
 <h2>Uren per dag</h2>
 <div class="gnav"><button class="ghost" id="gPrev" aria-label="Vorige maand">‹</button><strong id="gLabel"></strong><button class="ghost" id="gNext" aria-label="Volgende maand">›</button><div class="gsum" id="gSum" aria-live="polite"></div></div>
+<div id="gPay"></div>
 <details id="stdBox" style="margin-bottom:12px"><summary>Standaardweek instellen</summary><div class="scroll" id="stdTbl" style="margin-top:8px"></div><p class="empty">Vul per opdrachtgever de uren per weekdag in die je meestal werkt. Daarna kun je een hele week of maand in één klik laten invullen.</p></details>
 <div class="bar"><button id="gFillMonth">Maand vullen met standaardweek</button><span id="gMsg" class="empty" role="status"></span></div>
 <div class="scroll" id="gridBox"></div>
@@ -369,6 +381,7 @@ td.desc{max-width:320px;overflow:hidden;text-overflow:ellipsis}
 <div class="bar" style="margin-top:12px"><button id="invPrint">Afdrukken of opslaan als PDF</button></div>
 <details style="margin-top:4px"><summary>Bedrijfsgegevens</summary><div class="grid" id="cmpFields" style="margin-top:12px"></div></details>
 </section>
+<section class="ctrl" id="invPay" style="margin-bottom:12px"></section>
 <div class="paper" id="invPaper"></div>
 </main>
 
@@ -548,6 +561,7 @@ function gridTotals(){
   if($("gAll"))$("gAll").textContent=num(all);
   var hrs=0,by={};state.hours.forEach(function(h){if(h.date.slice(0,7)===gMonth){hrs+=h.hours;var c=by[h.clientId]=by[h.clientId]||{};c[h.rate]=(c[h.rate]||0)+h.hours;}});
   var sub=0,btw=0;Object.keys(by).forEach(function(id){var s=0;Object.keys(by[id]).forEach(function(r){s+=Math.round(by[id][r]*parseFloat(r)*100)/100;});sub+=s;btw+=Math.round(s*21)/100;});
+  renderPayUren();
   $("gSum").innerHTML='<div>Totaal deze maand<b>'+num(hrs)+' uur</b></div><table><tr><td>Excl. btw</td><td class="n">'+eur(sub)+'</td></tr><tr><td>Btw 21%</td><td class="n">'+eur(btw)+'</td></tr><tr class="gt"><td>Totaal</td><td class="n">'+eur(sub+btw)+'</td></tr></table>';
 }
 state.stdWeek=state.stdWeek||{};
@@ -664,17 +678,51 @@ function invFillClient(){
 }
 function renderInv(){
   var P=$("invPaper"),id=$("invClient").value,m=$("invMonth").value,cmp=company();
-  if(!id||!m){P.innerHTML='<p class="empty">Kies een opdrachtgever en maand met geregistreerde uren.</p>';return;}
+  if(!id||!m){P.innerHTML='<p class="empty">Kies een opdrachtgever en maand met geregistreerde uren.</p>';$("invPay").innerHTML='';return;}
   var by={};state.hours.forEach(function(h){if(h.clientId===id&&h.date.slice(0,7)===m){by[h.rate]=(by[h.rate]||0)+h.hours;}});
   var sub=0,rows=Object.keys(by).sort().map(function(r){var q=by[r],k=Math.round(q*parseFloat(r)*100)/100;sub+=k;
     return '<tr><td>'+esc($("invProduct").value)+'</td><td class="n">'+num(q)+'</td><td>uren</td><td class="n">'+money(parseFloat(r))+'</td><td class="n">'+money(k)+'</td></tr>';}).join("");
   var btw=Math.round(sub*21)/100,d=$("invDate").value?new Date($("invDate").value+"T00:00:00").toLocaleDateString("nl-NL",{day:"numeric",month:"long",year:"numeric"}):"";
+  renderPayInv();
   P.innerHTML='<div class="ph">'+esc(cmp.name)+'</div><p class="idate">'+esc(cmp.place)+', '+d+'</p>'
    +'<p>Betreft: '+esc($("invSubject").value)+'</p><p>Periode: '+cap(monthLabel(m))+'</p><p>Factuurnummer: '+m+' '+esc($("invCode").value)+'</p>'
    +'<table class="il"><thead><tr><th>Product type</th><th class="n">Hoeveelheid</th><th>Eenheid</th><th class="n">Prijs per eenheid</th><th class="n">Kosten</th></tr></thead><tbody>'+rows+'</tbody></table>'
    +'<table class="it"><tr><td>Subtotaal</td><td class="n">'+money(sub)+'</td></tr><tr><td>Btw 21%</td><td class="n">'+money(btw)+'</td></tr><tr class="itot"><td>Totaal</td><td class="n">'+money(sub+btw)+'</td></tr></table>'
    +'<p class="pay"><em>Gelieve bovenstaande bedrag binnen 30 dagen te voldoen op ondergenoemde rekening.</em></p>'
    +'<div class="pf">'+esc(cmp.name)+' • '+esc(cmp.address)+' • '+esc(cmp.phone)+' • '+esc(cmp.email)+'<br>IBAN: '+esc(cmp.iban)+' • BIC: '+esc(cmp.bic)+' • KvK: '+esc(cmp.kvk)+' • Btw-nummer: '+esc(cmp.btw)+'</div>';
+}
+
+function payCalc(m,id){
+  var by={};state.hours.forEach(function(h){if(h.clientId===id&&h.date.slice(0,7)===m)by[h.rate]=(by[h.rate]||0)+h.hours;});
+  var sub=0;Object.keys(by).forEach(function(r){sub+=Math.round(by[r]*parseFloat(r)*100)/100;});
+  if(!sub)return null;
+  var btw=Math.round(sub*21)/100,ib=Math.round(sub*(state.tax.res||0))/100,sal=Math.round((sub-ib)*100)/100;
+  return {sub:sub,btw:btw,tot:Math.round((sub+btw)*100)/100,ib:ib,sal:sal};
+}
+function payHtml(m,id){
+  var c=client(id),x=payCalc(m,id);if(!c||!x)return '';
+  var ml=cap(monthLabel(m)),nm=esc(c.name);
+  function nf(v){return v.toFixed(2).replace('.',',');}
+  function row(t,v,b){return '<tr><td class="cp'+(b?' x':'')+'" data-cp="'+esc(t)+'" title="Klik om de tekst te kopiëren">'+esc(t)+'</td><td class="n cp'+(b?' x':'')+'" data-cp="'+nf(v)+'" title="Klik om het bedrag te kopiëren">'+eur(v)+'</td></tr>';}
+  return '<div class="pay"><h4>Overmaken na betaling: '+nm+', '+ml+'</h4><table>'
+   +row('Bedrag gestort',x.tot,true)
+   +row('BTW '+ml+' '+c.name,x.btw)
+   +row('Inkomstenbelasting '+ml+' '+c.name,x.ib)
+   +row('Salaris '+ml+' '+c.name,x.sal)
+   +'</table><small>Klik op een tekst of bedrag om het te kopiëren. Reservering inkomstenbelasting: '+num(state.tax.res)+'% van de omzet excl. btw (aan te passen bij Inkomsten belasting). Salaris is de rest van de omzet excl. btw.</small></div>';
+}
+document.addEventListener('click',function(e){
+  var t=e.target.closest&&e.target.closest('[data-cp]');if(!t)return;
+  var v=t.dataset.cp;
+  function ok(){t.classList.add('ok');setTimeout(function(){t.classList.remove('ok');},900);}
+  try{navigator.clipboard.writeText(v).then(ok,function(){fb();});}catch(er){fb();}
+  function fb(){var ta=document.createElement('textarea');ta.value=v;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');ok();}catch(er){}ta.remove();}
+});
+function renderPayInv(){var id=$("invClient").value,m=$("invMonth").value;$("invPay").innerHTML=(id&&m)?payHtml(m,id):'';}
+function renderPayUren(){
+  var ids={};state.hours.forEach(function(h){if(h.date.slice(0,7)===gMonth)ids[h.clientId]=1;});
+  var h=state.clients.filter(function(c){return ids[c.id];}).map(function(c){return payHtml(gMonth,c.id);}).join('');
+  $("gPay").innerHTML=h?'<details style="margin-bottom:12px"><summary>Overmaken na betaling ('+cap(monthLabel(gMonth))+')</summary><div style="margin-top:8px">'+h+'</div></details>':'';
 }
 var CATS=['Omzet 21%','Omzet 9% of 0%','Omzet btw verlegd of buitenland','Inkoopkosten / Kostprijs omzet','Afschrijvingen','Auto- en transportkosten','Leasekosten auto (Ayvens)','Belasting: wegenbelasting (geen btw)','Huisvestingskosten','Onderhoudskosten (overig)','Verkoopkosten','Andere kosten (algemene & kantoorkosten)','Boekhouder en advieskosten','Bankkosten','Verzekering: zakelijk (bedrijfskosten)','Verzekering: auto en motor (zakelijk)','Verzekering: AOV (persoonlijke aftrek)','Verzekering: zorg (niet aftrekbaar)','Verzekering: leven en overlijdensrisico (niet aftrekbaar)','Verzekering: eigen woning (niet aftrekbaar)','Verzekering: verhuurhuis (niet aftrekbaar)','Verzekering: overig privé (niet aftrekbaar)','Investeringen','Niet aftrekbaar','Belasting: btw (betaling of teruggave)','Belasting: voorlopige aanslag IB en Zvw','Belasting: definitieve aanslag IB en Zvw (naheffing of teruggave)','Belasting: gemeentelijke heffingen eigen woning (OZB, riool, afval)','Belasting: gemeentelijke heffingen verhuurhuis (OZB, riool, afval)','Belasting: waterschapsbelasting','Belasting: belastingrente en boetes (niet aftrekbaar)','Belasting: overig (erf-, schenk-, overdrachtsbelasting e.d.)','Interne overboeking (eigen rekeningen)','Salaris (privé-opname, geen kosten)','Reservering inkomstenbelasting','Reservering omzetbelasting','Privé-opname of -storting','Verhuurhuis','Eigen woning','Beleggingen','Inkomen partner','Overig'];
 var CATS_AZ=CATS.slice().sort(function(a,b){return a.localeCompare(b,'nl');});
