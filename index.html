@@ -1215,7 +1215,7 @@ async function odSync(silent){
 function odInit(){
   if(window.top!==window||location.protocol!=='https:')return;
   $('odSec').hidden=false;$('odClient').value=odGet('od_client');
-  function sh(){$('odBtn').hidden=!odGet('od_client');}
+  function sh(){$('odBtn').hidden=true;}
   sh();
   $('odConnect').onclick=function(){var v=$('odClient').value.trim();if(!/^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(v)){$('odMsg').textContent='Dit lijkt geen geldig Toepassings-ID. Het bestaat uit 36 tekens met streepjes.';return;}odSet('od_client',v);sh();odLogin();};
   $('odSyncNow').onclick=function(){odSync(false);};
